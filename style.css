@@ -982,3 +982,15 @@ select:focus, select:focus-visible { border-color: transparent; outline: none; b
 .tile-post .fmt { position: absolute; top: 6px; right: 6px; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
 .tile-post .fmt svg { width: 14px; height: 14px; fill: #fff; }
 .tile-post:hover { filter: brightness(.92); }
+
+/* ---------- Logo in der offenen Navigation: zentriert & größer ---------- */
+body:not(.collapsed) .side-top { position: relative; justify-content: center; padding: .6rem 0 .4rem; min-height: 96px; }
+body:not(.collapsed) .side-top .logo { display: flex; justify-content: center; }
+body:not(.collapsed) .side-top .logo img { width: 168px; }
+body:not(.collapsed) .side-top .side-toggle { position: absolute; top: 0; right: 0; }
+@media (max-width: 860px) {
+  .side-top { position: relative; justify-content: center !important; padding: .6rem 0 .4rem !important; min-height: 96px; }
+  .side-top .logo { display: flex !important; justify-content: center; }
+  .side-top .logo img { width: 168px; }
+  .side-top .side-toggle { position: absolute; top: 0; right: 0; }
+}
