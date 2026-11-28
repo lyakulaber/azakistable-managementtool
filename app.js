@@ -847,20 +847,20 @@
           ${loc ? `<div class="pillbar"><span class="ic plain">${icon('pin')}</span><span class="grow small">${esc(loc.name)}${loc.capacity ? ' · bis ' + esc(loc.capacity) + ' Pers.' : ''}</span><button class="pill-btn" data-a="edit-location" data-id="${loc.id}" style="border:0;cursor:pointer;font:inherit;font-size:.78rem">Location</button></div>` : ''}
         </section>
 
-        <section class="tile">
+        <section class="tile read-idea">
           <h2 class="tile-title">Idee</h2>
           ${e.description ? `<p class="read-text">${esc(e.description)}</p>` : empty('Noch keine Beschreibung.')}
           ${e.ideas.length ? `<ul class="read-ideas">${e.ideas.map((i) => `<li>${esc(i.text)}</li>`).join('')}</ul>` : ''}
           ${e.notes ? `<div class="read-notes">${esc(e.notes)}</div>` : ''}
         </section>
 
-        <section class="tile read-wide">
+        <section class="tile read-moodtile">
           <div class="tile-head"><h2 class="tile-title">Moodboard</h2><span class="pill">${e.mood.length} Bilder</span></div>
           ${e.mood.length ? `<div class="read-mood">${e.mood.map((m) => `<figure><img src="${esc(safeUrl(m.src))}" alt="${esc(m.caption)}" data-a="zoom" loading="lazy">${m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
             : empty('Noch keine Bilder – im Bearbeiten-Modus unter „Ideen & Moodboard“ hinzufügen.')}
         </section>
 
-        <section class="tile">
+        <section class="tile read-budget">
           <h2 class="tile-title">Budget</h2>
           <div class="read-kv">
             <div><div class="small muted">Budget</div><div class="big-text">${num(e.budget) ? eur(num(e.budget)) : '–'}</div></div>
@@ -1078,56 +1078,139 @@
     .map((name) => ({ name, items: e.costs.filter((c) => (c.section || 'Event') === name) }))
     .filter((s) => s.items.length);
 
+  // ====================================================================
+  // Zeilen-Cards: Kopf als Card, jede Position eigene Card, Plus oben rechts,
+  // Klick = aktiv (Felder bearbeiten) mit rundem Speichern-Button, schwarze Summen-Card
+  // ====================================================================
+  function rowCards({ key, cols, groups, active, addLabel, empty, totalHtml, extraHead = '' }) {
+    const tmpl = cols.map((c) => c.w || 'minmax(0, 1fr)').join(' ') + ' 76px';
+    const cell = (c, it, editing) => {
+      const v = it[c.key] ?? '';
+      if (!editing) {
+        const shown = c.show ? c.show(v, it) : esc(v);
+        return `<div class="rc-cell ${c.num ? 'num' : ''}">${shown !== '' && shown != null ? shown : '<span class="muted">–</span>'}</div>`;
+      }
+      if (c.type === 'select') return `<div class="rc-cell"><select data-k="${c.key}" aria-label="${esc(c.label)}">${opts(c.options, v)}</select></div>`;
+      if (c.type === 'check') return `<div class="rc-cell"><label class="rc-check"><input type="checkbox" data-k="${c.key}" ${v ? 'checked' : ''}> ${esc(c.label)}</label></div>`;
+      return `<div class="rc-cell ${c.num ? 'num' : ''}"><input data-k="${c.key}" type="${c.type || 'text'}" ${c.type === 'number' ? 'step="0.01"' : ''} value="${esc(v)}" placeholder="${esc(c.ph || c.label)}" aria-label="${esc(c.label)}"></div>`;
+    };
+    const row = (it) => {
+      const on = active === it.id;
+      return `<div class="rc-row ${on ? 'active' : ''}" data-rc="${key}" data-id="${it.id}" style="grid-template-columns:${tmpl}" ${on ? '' : 'tabindex="0" role="button"'}>
+        ${cols.map((c) => cell(c, it, on)).join('')}
+        <div class="rc-actions">${on
+          ? `<button class="round sm" data-rc-del="${it.id}" title="Entfernen" aria-label="Entfernen">✕</button><button class="round sm dark" data-rc-save="${it.id}" title="Speichern" aria-label="Speichern">${icon('check', 14).replace(ICONS.check, '<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</button>`
+          : ''}</div>
+      </div>`;
+    };
+    return `<div class="rc" data-rc-wrap="${key}">
+      <div class="rc-head" style="grid-template-columns:${tmpl}">
+        ${cols.map((c) => `<div class="${c.num ? 'num' : ''}">${esc(c.label)}</div>`).join('')}
+        <div class="rc-actions">${extraHead}<button class="round sm dark" data-rc-add="${key}" title="${esc(addLabel)}" aria-label="${esc(addLabel)}">+</button></div>
+      </div>
+      ${groups.some((g) => g.items.length) ? groups.map((g) => `${g.name ? `<div class="rc-group"><span>${esc(g.name)}</span>${g.sub ? `<span>${g.sub}</span>` : ''}</div>` : ''}${g.items.map(row).join('')}`).join('') : `<div class="rc-empty">${empty}</div>`}
+      ${totalHtml ? `<div class="rc-total">${totalHtml}</div>` : ''}
+    </div>`;
+  }
+  // Verhalten: Klick aktiviert, Speichern übernimmt, Enter speichert, Esc bricht ab
+  function bindRowCards(body, key, { list, onSave, onDelete, onAdd, rerender }) {
+    const wrap = $(`[data-rc-wrap="${key}"]`, body); if (!wrap) return;
+    const commit = (id) => {
+      const it = list().find((x) => x.id === id); const r = $(`.rc-row[data-id="${id}"]`, wrap);
+      if (it && r) $$('[data-k]', r).forEach((el) => { it[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; });
+      if (it) onSave(it);
+      ui.rcActive = null; save(); rerender();
+    };
+    wrap.addEventListener('click', (ev) => {
+      const add = ev.target.closest('[data-rc-add]'); if (add) { const it = onAdd(); ui.rcActive = it.id; save(); rerender(); setTimeout(() => $(`.rc-row[data-id="${it.id}"] [data-k]`, body)?.focus(), 30); return; }
+      const sv = ev.target.closest('[data-rc-save]'); if (sv) return commit(sv.dataset.rcSave);
+      const del = ev.target.closest('[data-rc-del]'); if (del) { onDelete(del.dataset.rcDel); ui.rcActive = null; save(); rerender(); return; }
+      const r = ev.target.closest('.rc-row:not(.active)');
+      if (r) {
+        if (ui.rcActive && ui.rcActive !== r.dataset.id) commit(ui.rcActive);
+        ui.rcActive = r.dataset.id; rerender();
+        setTimeout(() => $(`.rc-row[data-id="${r.dataset.id}"] [data-k]`, body)?.focus(), 30);
+      }
+    });
+    wrap.addEventListener('keydown', (ev) => {
+      const r = ev.target.closest('.rc-row'); if (!r) return;
+      if (!r.classList.contains('active') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); r.click(); return; }
+      if (r.classList.contains('active') && ev.key === 'Enter' && ev.target.tagName !== 'SELECT') { ev.preventDefault(); commit(r.dataset.id); }
+      if (r.classList.contains('active') && ev.key === 'Escape') {
+        ev.preventDefault(); ev.stopPropagation();
+        const it = list().find((x) => x.id === r.dataset.id);
+        if (it && it._new) onDelete(it.id);
+        ui.rcActive = null; save(); rerender();
+      }
+    });
+  }
+
   function tabBudget(e, body) {
     const planned = plannedCosts(e), actual = actualCosts(e), budget = num(e.budget);
     const exp = expectedGuests(e), rev = exp * num(e.price);
     const partnerOpts = [['', '–'], ...state.partners.map((p) => [p.id, p.name])];
+    const cols = [
+      { key: 'label', label: 'Posten', w: 'minmax(140px, 1.6fr)', ph: 'z. B. Blumen' },
+      { key: 'section', label: 'Section', type: 'select', options: sectionOpts(e), w: 'minmax(110px, 1fr)' },
+      { key: 'partnerId', label: 'Partner', type: 'select', options: partnerOpts, w: 'minmax(110px, 1fr)', show: (v) => esc(partnerById(v)?.name || '') },
+      { key: 'planned', label: 'Geplant', type: 'number', num: true, w: 'minmax(80px, .7fr)', show: (v) => v === '' ? '' : eur(num(v)) },
+      { key: 'actual', label: 'Tatsächlich', type: 'number', num: true, w: 'minmax(80px, .7fr)', show: (v) => v === '' ? '' : eur(num(v)) },
+      { key: 'paid', label: 'Bezahlt', type: 'check', w: 'minmax(80px, .6fr)', show: (v) => v ? badge('Bezahlt', 'sage') : badge('Offen', 'sand') },
+    ];
+    const groups = costSections(e).map(({ name, items }) => ({ name, items, sub: eur(items.reduce((s, c) => s + (num(c.actual) || num(c.planned)), 0)) }));
+    // Budget-Card: Betrag per Stift ändern, Balken zeigt verplant / bezahlt / frei
+    const paidSum = e.costs.filter((c) => c.paid).reduce((s, c) => s + (num(c.actual) || num(c.planned)), 0);
+    const used = Math.max(planned, actual);
+    const free = budget - used;
+    const base = Math.max(budget, used, 1);
+    const pct = (v) => Math.max(0, Math.min(100, (v / base) * 100));
     body.innerHTML = `
-      <div class="kv">
-        <div class="card"><div class="v">${budget ? eur(budget) : '–'}</div><div class="k">Budget</div></div>
-        <div class="card"><div class="v ${budget && planned > budget ? 'neg' : ''}">${eur(planned)}</div><div class="k">Geplant${budget ? ` · ${Math.round((planned / budget) * 100)} %` : ''}</div></div>
-        <div class="card"><div class="v">${eur(actual)}</div><div class="k">Tatsächlich</div></div>
-        <div class="card"><div class="v">${eur(rev)}</div><div class="k">Einnahmen (${exp} × ${eur(num(e.price))})</div></div>
-        <div class="card"><div class="v ${rev - Math.max(planned, actual) < 0 ? 'neg' : ''}">${eur(rev - Math.max(planned, actual))}</div><div class="k">Ergebnis</div></div>
-      </div>
-      ${budget ? `<div class="progress ${planned > budget ? 'over' : ''}" style="margin-bottom:1rem"><div style="width:${Math.min(100, (planned / budget) * 100)}%"></div></div>` : ''}
-      <section class="card">
-        ${e.costs.length ? `<div class="table-wrap"><table class="budget-table">
-          <thead><tr><th>Posten</th><th>Section</th><th>Partner</th><th class="num">Geplant €</th><th class="num">Tatsächlich €</th><th>Bezahlt</th><th></th></tr></thead>
-          ${costSections(e).map(({ name, items }) => `<tbody>
-            <tr class="sec-row"><td colspan="3">${esc(name)}</td><td class="num">${eur(items.reduce((s, c) => s + num(c.planned), 0))}</td><td class="num">${eur(items.reduce((s, c) => s + num(c.actual), 0))}</td><td colspan="2"></td></tr>
-            ${items.map((c) => `<tr data-cid="${c.id}">
-            <td style="min-width:160px"><input data-f="label" value="${esc(c.label)}" aria-label="Posten"></td>
-            <td style="min-width:140px"><select data-f="section" aria-label="Section">${opts(sectionOpts(e), c.section)}</select></td>
-            <td style="min-width:150px"><select data-f="partnerId" aria-label="Partner">${opts(partnerOpts, c.partnerId)}</select></td>
-            <td style="width:130px"><input data-f="planned" type="number" step="0.01" value="${esc(c.planned)}" style="text-align:right" aria-label="Geplant"></td>
-            <td style="width:130px"><input data-f="actual" type="number" step="0.01" value="${esc(c.actual)}" style="text-align:right" aria-label="Tatsächlich"></td>
-            <td style="width:70px;text-align:center"><input type="checkbox" data-f="paid" ${c.paid ? 'checked' : ''} aria-label="Bezahlt"></td>
-            <td style="width:40px"><button class="x" data-a="del-cost" data-id="${c.id}" title="Entfernen">✕</button></td>
-          </tr>`).join('')}</tbody>`).join('')}
-          <tfoot><tr><td colspan="3">Summe</td><td class="num">${eur(planned)}</td><td class="num">${eur(actual)}</td><td colspan="2"></td></tr></tfoot>
-        </table></div>` : '<div class="empty">Noch keine Kosten geplant.</div>'}
-        <form class="add-row" id="costForm">
-          <input name="label" placeholder="Posten, z. B. Blumen" required>
-          <select name="section" aria-label="Section">${opts(sectionOpts(e), ui.lastSection || 'Event')}</select>
-          <select name="partnerId" aria-label="Partner">${opts(partnerOpts, '')}</select>
-          <input name="planned" type="number" step="0.01" class="narrow" placeholder="Geplant €" aria-label="Geplant">
-          <button class="btn primary">+ Posten</button>
-        </form>
-        ${e.costs.length === 0 ? `<div class="add-row"><button class="btn sm" data-a="cost-template" data-id="${e.id}">Typische Posten einfügen</button></div>` : ''}
-      </section>`;
-
-    $$('tr[data-cid] [data-f]', body).forEach((el) => el.addEventListener('change', () => {
-      const c = e.costs.find((x) => x.id === el.closest('tr').dataset.cid); if (!c) return;
-      c[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value;
-      save(); renderEvent(e.id);
-    }));
-    $('#costForm').addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const f = ev.target;
-      ui.lastSection = f.section.value;
-      e.costs.push({ id: uid(), label: f.label.value.trim(), section: f.section.value, partnerId: f.partnerId.value, planned: f.planned.value, actual: '', paid: false });
-      save(); renderEvent(e.id); $('#costForm input').focus();
+      <section class="tile bh">
+        <div class="bh-left">
+          <span class="small muted">Budget</span>
+          ${ui.budgetEdit
+            ? `<form class="bh-edit" id="bhForm"><span class="bh-cur">€</span><input id="bhInput" type="number" min="0" step="10" value="${esc(e.budget)}" placeholder="0" aria-label="Budget in Euro"><button class="round sm dark" title="Speichern" aria-label="Speichern">${icon('check', 14).replace(ICONS.check, '<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</button></form>`
+            : `<div class="bh-amount"><span>${budget ? eur(budget) : 'Noch kein Budget'}</span><button class="round sm" id="bhEdit" title="Budget ändern" aria-label="Budget ändern">${icon('pen', 15)}</button></div>`}
+          <span class="small ${free < 0 ? 'neg' : 'muted'}">${budget ? (free >= 0 ? `Noch <strong>${eur(free)}</strong> frei` : `<strong>${eur(-free)}</strong> über Budget`) : 'Trag ein Budget ein, dann rechnet alles automatisch mit.'}</span>
+        </div>
+        <div class="bh-right">
+          <div class="bh-bar ${free < 0 ? 'over' : ''}" role="img" aria-label="Bezahlt ${eur(paidSum)}, verplant ${eur(used)}, Budget ${eur(budget)}">
+            <div class="bh-paid" style="width:${pct(paidSum)}%"></div>
+            <div class="bh-plan" style="width:${pct(used - paidSum)}%"></div>
+            ${budget && used > budget ? `<div class="bh-mark" style="left:${pct(budget)}%"></div>` : ''}
+          </div>
+          <div class="bh-legend">
+            <span><i class="dot paid"></i>Bezahlt <strong>${eur(paidSum)}</strong></span>
+            <span><i class="dot plan"></i>Verplant <strong>${eur(used)}</strong></span>
+            <span><i class="dot free"></i>${free >= 0 ? 'Frei' : 'Drüber'} <strong>${budget ? eur(Math.abs(free)) : '–'}</strong></span>
+            <span class="bh-sep"></span>
+            <span>Einnahmen <strong>${eur(rev)}</strong></span>
+            <span>Ergebnis <strong class="${rev - used < 0 ? 'neg' : ''}">${eur(rev - used)}</strong></span>
+          </div>
+        </div>
+      </section>
+      ${rowCards({
+        key: 'cost', cols, groups, active: ui.rcActive, addLabel: 'Posten hinzufügen',
+        extraHead: e.costs.length === 0 ? `<button class="btn sm" data-a="cost-template" data-id="${e.id}">Typische Posten</button>` : '',
+        empty: 'Noch keine Kosten geplant – mit <strong>+</strong> oben rechts einen Posten anlegen.',
+        totalHtml: `<span>Gesamt</span>
+          <span><small>Geplant</small>${eur(planned)}</span>
+          <span><small>Tatsächlich</small>${eur(actual)}</span>
+          <span><small>${budget ? (budget - planned >= 0 ? 'Noch frei' : 'Über Budget') : 'Budget'}</small>${budget ? eur(Math.abs(budget - planned)) : '–'}</span>`,
+      })}`;
+    const be = $('#bhEdit', body);
+    if (be) be.addEventListener('click', () => { ui.budgetEdit = true; renderEvent(e.id); setTimeout(() => { const i = $('#bhInput'); i?.focus(); i?.select(); }, 30); });
+    const bf = $('#bhForm', body);
+    if (bf) {
+      bf.addEventListener('submit', (ev) => { ev.preventDefault(); e.budget = $('#bhInput').value; ui.budgetEdit = false; save(); renderEvent(e.id); toast('Budget gespeichert'); });
+      $('#bhInput').addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); ui.budgetEdit = false; renderEvent(e.id); } });
+    }
+    bindRowCards(body, 'cost', {
+      list: () => e.costs,
+      onAdd: () => { const c = { id: uid(), label: '', section: ui.lastSection || 'Event', partnerId: '', planned: '', actual: '', paid: false, _new: true }; e.costs.push(c); return c; },
+      onSave: (c) => { delete c._new; ui.lastSection = c.section; if (!c.label.trim()) c.label = 'Neuer Posten'; },
+      onDelete: (id) => { e.costs = e.costs.filter((x) => x.id !== id); },
+      rerender: () => renderEvent(e.id),
     });
   }
 
@@ -1212,30 +1295,31 @@
   function tabGuests(e, body) {
     const sum = (r) => e.guests.filter((g) => g.rsvp === r).reduce((s, g) => s + (num(g.count) || 1), 0);
     const diets = e.guests.filter((g) => g.rsvp !== 'abgesagt' && g.diet);
+    const cols = [
+      { key: 'name', label: 'Name', w: 'minmax(130px, 1.3fr)', ph: 'Name' },
+      { key: 'contact', label: 'Kontakt', w: 'minmax(130px, 1.2fr)', ph: 'Insta / Tel. / Mail' },
+      { key: 'count', label: 'Personen', type: 'number', num: true, w: 'minmax(70px, .5fr)' },
+      { key: 'rsvp', label: 'Rückmeldung', type: 'select', options: RSVP, w: 'minmax(110px, .8fr)', show: (v) => badge(v, RSVP_CLS[v]) },
+      { key: 'diet', label: 'Ernährung / Allergien', w: 'minmax(140px, 1.2fr)', ph: 'z. B. vegan' },
+    ];
+    const cap = num(e.capacity);
     body.innerHTML = `
-      <div class="toolbar">${badge(sum('zugesagt') + ' zugesagt', 'sage')}${badge(sum('offen') + ' offen', 'sand')}${badge(sum('abgesagt') + ' abgesagt')}${num(e.capacity) ? badge(Math.max(0, num(e.capacity) - sum('zugesagt')) + ' Plätze frei', 'rose') : ''}</div>
-      <section class="card">
-        ${e.guests.length ? `<div class="table-wrap"><table>
-          <thead><tr><th>Name</th><th>Kontakt</th><th>Pers.</th><th>Rückmeldung</th><th>Ernährung / Allergien</th><th></th></tr></thead>
-          <tbody>${e.guests.map((g) => `<tr data-gid="${g.id}">
-            <td style="min-width:140px"><input data-f="name" value="${esc(g.name)}" aria-label="Name"></td>
-            <td style="min-width:150px"><input data-f="contact" value="${esc(g.contact)}" placeholder="Insta / Tel. / Mail" aria-label="Kontakt"></td>
-            <td style="width:80px"><input data-f="count" type="number" min="1" value="${esc(g.count || 1)}" aria-label="Personen"></td>
-            <td style="width:140px"><select data-f="rsvp" aria-label="Rückmeldung">${opts(RSVP, g.rsvp)}</select></td>
-            <td style="min-width:160px"><input data-f="diet" value="${esc(g.diet)}" placeholder="z. B. vegan" aria-label="Ernährung"></td>
-            <td style="width:40px"><button class="x" data-a="del-guest" data-id="${g.id}" title="Entfernen">✕</button></td></tr>`).join('')}</tbody></table></div>`
-          : '<div class="empty">Noch keine Gäste eingetragen.</div>'}
-        <form class="add-row" id="guestForm"><input name="name" placeholder="Name" required><input name="count" type="number" min="1" value="1" class="narrow" aria-label="Personen"><button class="btn primary">+ Gast</button></form>
-      </section>
-      ${diets.length ? `<section class="card" style="margin-top:1rem"><h2>Für die Küche</h2><ul class="list">${diets.map((g) => `<li><span class="grow">${esc(g.name)}</span>${esc(g.diet)}</li>`).join('')}</ul></section>` : ''}`;
-    $$('tr[data-gid] [data-f]', body).forEach((el) => el.addEventListener('change', () => {
-      const g = e.guests.find((x) => x.id === el.closest('tr').dataset.gid); if (!g) return;
-      g[el.dataset.f] = el.value; save(); renderEvent(e.id);
-    }));
-    $('#guestForm').addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      e.guests.push({ id: uid(), name: ev.target.name.value.trim(), contact: '', count: Math.max(1, num(ev.target.count.value)), rsvp: 'offen', diet: '' });
-      save(); renderEvent(e.id); $('#guestForm input').focus();
+      <div class="toolbar">${badge(sum('zugesagt') + ' zugesagt', 'sage')}${badge(sum('offen') + ' offen', 'sand')}${badge(sum('abgesagt') + ' abgesagt')}${cap ? badge(Math.max(0, cap - sum('zugesagt')) + ' Plätze frei', 'rose') : ''}</div>
+      ${rowCards({
+        key: 'guest', cols, groups: [{ name: '', items: e.guests }], active: ui.rcActive, addLabel: 'Gast hinzufügen',
+        empty: 'Noch keine Gäste – mit <strong>+</strong> oben rechts einen Gast anlegen.',
+        totalHtml: `<span>Gesamt</span>
+          <span><small>Zugesagt</small>${sum('zugesagt')} Pers.</span>
+          <span><small>Offen</small>${sum('offen')} Pers.</span>
+          <span><small>${cap ? 'Plätze frei' : 'Abgesagt'}</small>${cap ? Math.max(0, cap - sum('zugesagt')) : sum('abgesagt')}</span>`,
+      })}
+      ${diets.length ? `<section class="tile" style="margin-top:12px"><h2 class="tile-title">Für die Küche</h2><ul class="list">${diets.map((g) => `<li><span class="grow">${esc(g.name)}</span>${esc(g.diet)}</li>`).join('')}</ul></section>` : ''}`;
+    bindRowCards(body, 'guest', {
+      list: () => e.guests,
+      onAdd: () => { const g = { id: uid(), name: '', contact: '', count: 1, rsvp: 'offen', diet: '', _new: true }; e.guests.push(g); return g; },
+      onSave: (g) => { delete g._new; g.count = Math.max(1, num(g.count) || 1); if (!g.name.trim()) g.name = 'Gast'; },
+      onDelete: (id) => { e.guests = e.guests.filter((x) => x.id !== id); },
+      rerender: () => renderEvent(e.id),
     });
   }
 
