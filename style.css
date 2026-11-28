@@ -1437,3 +1437,14 @@ dialog.drawer .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body.drawer-open .tabs-row .tabs { flex-wrap: nowrap; overflow: hidden; }
   body.drawer-open .tabs-row .tabs button { white-space: nowrap; }
 }
+
+/* 4px zwischen Kopfzeile und erster Zeilen-Card */
+.rc > .rc-head { margin-bottom: -4px; }
+.rr-head { margin-bottom: 4px; }
+.rr-head + .rr-list { margin-top: 0; }
+table.rows thead tr::after { content: none; }
+table.rows thead + tbody tr:first-child td { border-top: 4px solid transparent; background-clip: padding-box; }
+
+/* Kopfzeile in der Event-Leseansicht */
+.read-thead { display: flex; justify-content: space-between; gap: 1rem; background: #E7E6E2; color: #6F6C66; font-size: .7rem; font-weight: 500; border-radius: 12px; padding: .45rem .8rem; margin: .4rem 0 4px; }
+.read-thead + .list.compact, .read-thead + .read-sec { margin-top: 0; }
