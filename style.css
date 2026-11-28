@@ -653,3 +653,22 @@ main { padding-left: 24px; padding-right: 24px; }
 
 /* Suche: eigene Zeile unter dem Titel, aber schmaler */
 .toolbar input[type=search] { flex: 0 0 min(420px, 100%); margin-right: calc(100% - min(420px, 100%)); }
+
+/* ---------- Suche: beim Fokus kein Rahmen, nur der Cursor ---------- */
+input[type=search]:focus, input[type=search]:focus-visible {
+  outline: none; box-shadow: none; border-color: transparent;
+}
+
+/* ---------- Kleinere Komponenten ---------- */
+.btn { padding: .4rem .85rem; font-size: .85rem; border-radius: 999px; }
+.btn.sm { padding: .26rem .65rem; font-size: .8rem; }
+.segmented button, .tabs button { padding: .32rem .8rem; font-size: .82rem; }
+.toolbar select, .tile-head select { padding: .32rem 2rem .32rem .85rem; font-size: .82rem; background-position: right .75rem center; }
+.toolbar input[type=search], input[type=search] { padding: .42rem 1rem .42rem 2.2rem; font-size: .85rem; background-position: .85rem center; }
+.pill { padding: .24rem .7rem; font-size: .76rem; }
+.pill-btn { padding: .38rem .9rem; font-size: .78rem; }
+.round { width: 34px; height: 34px; font-size: 1rem; }
+.round.sm { width: 28px; height: 28px; font-size: .85rem; }
+.round.big { width: 52px; height: 52px; font-size: 1.5rem; }
+.badge { font-size: .7rem; padding: .12rem .55rem; }
+.page-head select { padding: .32rem .8rem; font-size: .82rem; border-radius: 999px; }
