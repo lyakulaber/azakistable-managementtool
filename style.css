@@ -1391,3 +1391,6 @@ dialog.drawer .form-grid .full { grid-column: 1 / -1; }
 .detail-scroll > .detail-mood-head { order: 4; }
 .detail-scroll > .detail-mood { order: 5; }
 .nl-card .card-foot { margin-top: auto; }
+.nl-field { display: grid; gap: .15rem; }
+.nl-k { font-size: .7rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.nl-pre { white-space: normal; color: var(--text); font-size: .9rem; }
