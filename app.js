@@ -312,7 +312,7 @@
       else if (f.type === 'file') input = `<div class="stack" style="gap:.4rem">
           <input type="file" accept="application/pdf,image/*" data-doc="${f.name}">
           <input type="hidden" name="${f.name}" value="${esc(val)}"><input type="hidden" name="${f.name}Name" value="${esc(v[f.name + 'Name'] || '')}">
-          <div class="small muted" data-docname>${v[f.name + 'Name'] ? '📎 ' + esc(v[f.name + 'Name']) : 'Noch keine Datei'}</div></div>`;
+          <div class="small muted" data-docname>${v[f.name + 'Name'] ? 'Datei: ' + esc(v[f.name + 'Name']) : 'Noch keine Datei'}</div></div>`;
       else input = `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(val)}" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.min !== undefined ? `min="${f.min}"` : ''}>`;
       return `<label class="${cls}">${esc(f.label)}${input}</label>`;
     };
@@ -340,7 +340,7 @@
         : await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
       form.elements[inp.dataset.doc].value = data;
       form.elements[inp.dataset.doc + 'Name'].value = file.name;
-      $('[data-docname]', inp.parentElement).textContent = '📎 ' + file.name;
+      $('[data-docname]', inp.parentElement).textContent = 'Datei: ' + file.name;
     }));
     $$('[data-clear-img]', form).forEach((b) => b.addEventListener('click', () => {
       form.elements[b.dataset.clearImg].value = '';
@@ -456,7 +456,7 @@
             <li><input type="checkbox" data-a="done-task" data-e="${e ? e.id : ''}" data-t="${k.id}" aria-label="Erledigt">
               <div class="grow"><div class="ellipsis">${esc(k.text)}</div>
               <div class="small muted ellipsis">${k.due ? `<span class="${k.due < t ? 'overdue' : ''}">${fmtShort(k.due)}</span> · ` : ''}${esc(e ? e.title : 'Allgemein')}</div></div></li>`).join('')}</ul>`
-            : '<p class="muted">Alles erledigt ✓</p>'}
+            : '<p class="muted">Alles erledigt.</p>'}
         </section>
 
         <section class="tile posts">
@@ -633,10 +633,10 @@
           ${loc ? `<section class="card">
             <div class="card-head"><h2>${esc(loc.name)}</h2>${badge(loc.status, LOC_STATUS_CLS[loc.status])}</div>
             <div class="small muted stack" style="gap:.2rem">
-              ${loc.address ? `<div>📍 ${esc(loc.address)}</div>` : ''}
-              ${loc.capacity ? `<div>👥 bis ${esc(loc.capacity)} Personen</div>` : ''}
-              ${loc.priceInfo ? `<div>💶 ${esc(loc.priceInfo)}</div>` : ''}
-              ${loc.contact || loc.phone ? `<div>☎ ${esc([loc.contact, loc.phone].filter(Boolean).join(' · '))}</div>` : ''}
+              ${loc.address ? `<div>${esc(loc.address)}</div>` : ''}
+              ${loc.capacity ? `<div>bis ${esc(loc.capacity)} Personen</div>` : ''}
+              ${loc.priceInfo ? `<div>${esc(loc.priceInfo)}</div>` : ''}
+              ${loc.contact || loc.phone ? `<div>${esc([loc.contact, loc.phone].filter(Boolean).join(' · '))}</div>` : ''}
             </div>
             ${num(loc.capacity) && expectedGuests(e) > num(loc.capacity) ? '<p class="overdue small" style="margin:.6rem 0 0">Mehr Gäste geplant als die Location fasst!</p>' : ''}
             <div class="add-row"><button class="btn sm" data-a="edit-location" data-id="${loc.id}">Location bearbeiten</button></div>
@@ -922,9 +922,9 @@
           ${l.image ? `<div class="card-img" style="background-image:url('${esc(safeUrl(l.image))}')"></div>` : ''}
           <div class="top"><h3>${esc(l.name)}</h3>${badge(l.status, LOC_STATUS_CLS[l.status])}</div>
           <div class="lines">
-            ${l.address ? `<div>📍 ${esc(l.address)}</div>` : ''}
-            ${l.capacity ? `<div>👥 bis ${esc(l.capacity)} Personen</div>` : ''}
-            ${l.priceInfo ? `<div>💶 ${esc(l.priceInfo)}</div>` : ''}
+            ${l.address ? `<div>${esc(l.address)}</div>` : ''}
+            ${l.capacity ? `<div>bis ${esc(l.capacity)} Personen</div>` : ''}
+            ${l.priceInfo ? `<div>${esc(l.priceInfo)}</div>` : ''}
             ${contactLines(l)}
           </div>
           ${used.length ? `<div class="small muted">Genutzt für: ${used.map((e) => esc(e.title)).join(', ')}</div>` : ''}
@@ -940,7 +940,7 @@
           return `<div class="card entity" data-a="edit-partner" data-id="${p.id}" tabindex="0">
             <div class="top"><h3>${esc(p.name)}</h3>${badge(p.category, 'rose')}</div>
             ${num(p.rating) ? `<div class="stars">${'★'.repeat(num(p.rating))}<span class="muted">${'★'.repeat(5 - num(p.rating))}</span></div>` : ''}
-            <div class="lines">${p.priceInfo ? `<div>💶 ${esc(p.priceInfo)}</div>` : ''}${contactLines(p)}</div>
+            <div class="lines">${p.priceInfo ? `<div>${esc(p.priceInfo)}</div>` : ''}${contactLines(p)}</div>
             ${p.notes ? `<div class="small muted ellipsis">${esc(p.notes)}</div>` : ''}
             ${used.length ? `<div class="small muted">Gebucht für: ${used.map((e) => esc(e.title)).join(', ')}</div>` : ''}
           </div>`;
@@ -951,11 +951,11 @@
         <div><h1>Relationship Management</h1><p>Locations und Unternehmen, mit denen du planst.</p></div>
         <div class="actions"><button class="btn primary" data-a="${isLoc ? 'new-location' : 'new-partner'}">+ ${isLoc ? 'Location' : 'Partner'}</button></div>
       </div>
+      <div class="toolbar"><input type="search" id="stammSearch" placeholder="Suchen…" value="${esc(ui.stammSearch)}"></div>
       <div class="tabs" style="margin-top:0">
         <button data-a="stamm-tab" data-tab="locations" class="${isLoc ? 'active' : ''}">Locations · ${state.locations.length}</button>
         <button data-a="stamm-tab" data-tab="partners" class="${!isLoc ? 'active' : ''}">Partner & Dienstleister · ${state.partners.length}</button>
       </div>
-      <div class="toolbar"><input type="search" id="stammSearch" placeholder="Suchen…" value="${esc(ui.stammSearch)}"></div>
       ${content}`;
     const s = $('#stammSearch');
     s.addEventListener('input', () => {
@@ -1306,7 +1306,7 @@
               <td class="${st === 'Überfällig' ? 'overdue' : ''}">${i.due ? fmtShort(i.due) : '–'}</td>
               <td class="num"><strong>${i.type === 'out' ? '+' : ''}${eur(num(i.amount))}</strong></td>
               <td>${badge(st, INVOICE_CLS[st])}</td>
-              <td>${i.file ? `<button class="round sm" data-a="open-invoice-file" data-id="${i.id}" title="${esc(i.fileName || 'Datei öffnen')}" aria-label="Datei öffnen">📎</button>` : ''}</td>
+              <td>${i.file ? `<button class="round sm" data-a="open-invoice-file" data-id="${i.id}" title="${esc(i.fileName || 'Datei öffnen')}" aria-label="Datei öffnen"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>` : ''}</td>
             </tr>`;
           }).join('')}</tbody></table></div>`
           : `<div class="empty">Keine Rechnungen ${f === 'offen' ? 'offen' : 'gefunden'}.<br><br><button class="btn primary" data-a="new-invoice">+ Rechnung erfassen</button></div>`}
@@ -1538,7 +1538,7 @@
     },
     'done-task': (d) => {
       const k = findTask(d.e, d.t);
-      if (k) { setTaskStatus(k, 'done'); save(); toast('Erledigt ✓'); setTimeout(route, 300); }
+      if (k) { setTaskStatus(k, 'done'); save(); toast('Erledigt'); setTimeout(route, 300); }
     },
     'del-idea': (d) => { const e = currentEvent(); e.ideas = e.ideas.filter((x) => x.id !== d.id); save(); route(); },
     'del-mood': (d) => { const e = currentEvent(); if (!confirm('Bild entfernen?')) return; e.mood = e.mood.filter((x) => x.id !== d.id); save(); route(); },
