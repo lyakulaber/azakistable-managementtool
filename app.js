@@ -19,6 +19,9 @@
   const POST_FORMATS = ['Post', 'Karussell', 'Reel', 'Story'];
   const POST_STATUS = ['Idee', 'Entwurf', 'Geplant', 'Veröffentlicht'];
   const POST_STATUS_CLS = { 'Idee': '', 'Entwurf': 'sand', 'Geplant': 'rose', 'Veröffentlicht': 'sage' };
+  const TASK_COLS = [['todo', 'To do'], ['doing', 'In Arbeit'], ['done', 'Erledigt']];
+  const INVOICE_TYPES = [['in', 'Eingangsrechnung (Kosten)'], ['out', 'Ausgangsrechnung (an Kund:innen)']];
+  const INCOME_SOURCES = ['Website-Tickets', 'Abendkasse', 'Sponsoring', 'Catering-Auftrag', 'Sonstiges'];
   const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
   // ====================================================================
@@ -176,6 +179,9 @@
       partners: Array.isArray(s.partners) ? s.partners : [],
       brand: { ...d.brand, ...(s.brand || {}) },
       social: { ...d.social, ...(s.social || {}), posts: Array.isArray(s.social?.posts) ? s.social.posts : [] },
+      tasks: Array.isArray(s.tasks) ? s.tasks : [],
+      invoices: Array.isArray(s.invoices) ? s.invoices : [],
+      income: Array.isArray(s.income) ? s.income : [],
     };
   }
 
@@ -230,6 +236,20 @@
   const guestsYes = (e) => e.guests.filter((g) => g.rsvp === 'zugesagt').reduce((s, g) => s + (num(g.count) || 1), 0);
   const expectedGuests = (e) => num(e.participants) || guestsYes(e);
   const locationName = (e) => locById(e.locationId)?.name || e.locationNote || '';
+  const taskStatus = (k) => k.done ? 'done' : (k.status === 'doing' ? 'doing' : 'todo');
+  const setTaskStatus = (k, st) => { k.status = st; k.done = st === 'done'; };
+  // Alle Aufgaben: aus Projekten + allgemeine (ohne Projekt)
+  const allTasks = () => [
+    ...state.events.flatMap((e) => e.tasks.map((k) => ({ k, e }))),
+    ...state.tasks.map((k) => ({ k, e: null })),
+  ];
+  const findTask = (eid, tid) => (eid ? eventById(eid)?.tasks : state.tasks)?.find((k) => k.id === tid);
+  const incomeFor = (e) => state.income.filter((i) => i.eventId === e.id);
+  const ticketsSold = (e) => incomeFor(e).reduce((s, i) => s + num(i.qty), 0);
+  const incomeSum = (list) => list.reduce((s, i) => s + num(i.amount) - num(i.fee), 0);
+  const invoiceOverdue = (inv) => inv.status !== 'Bezahlt' && inv.due && inv.due < today();
+  const invoiceState = (inv) => inv.status === 'Bezahlt' ? 'Bezahlt' : invoiceOverdue(inv) ? 'Überfällig' : 'Offen';
+  const INVOICE_CLS = { 'Bezahlt': 'sage', 'Offen': 'sand', 'Überfällig': 'rose' };
 
   // ====================================================================
   // Router
@@ -238,15 +258,17 @@
 
   function route() {
     const [page, id] = location.hash.replace(/^#\/?/, '').split('/');
-    const current = page || 'dashboard';
-    $$('#sidebar a[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === current || (current === 'event' && a.dataset.route === 'events')));
+    const alias = { events: 'projects', stammdaten: 'relations' };
+    const current = alias[page] || page || 'dashboard';
+    $$('#sidebar a[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === current || (current === 'event' && a.dataset.route === 'projects')));
     document.body.classList.remove('menu-open');
     if (current === 'event' && id) {
       if (id !== ui.lastEvent) { ui.eventTab = 'overview'; ui.lastEvent = id; }
       return renderEvent(id);
     }
     ui.lastEvent = null;
-    const views = { dashboard: renderDashboard, events: renderEvents, stammdaten: renderStammdaten, ci: renderCI, social: renderSocial, daten: renderData };
+    const views = { dashboard: renderDashboard, projects: renderEvents, tasks: renderTasks, relations: renderStammdaten, ci: renderCI, social: renderSocial, invoices: renderInvoices, income: renderIncome, daten: renderData };
+    document.body.dataset.page = current;
     (views[current] || renderDashboard)();
   }
   window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
@@ -287,6 +309,10 @@
       if (f.type === 'textarea') input = `<textarea name="${f.name}" rows="${f.rows || 3}" placeholder="${esc(f.placeholder || '')}">${esc(val)}</textarea>`;
       else if (f.type === 'select') input = `<select name="${f.name}">${opts(f.options, val)}</select>`;
       else if (f.type === 'image') input = `<div class="img-pick"><div class="post-thumb" data-preview style="${val ? `background-image:url('${esc(safeUrl(val))}')` : ''}"></div><div class="stack" style="gap:.4rem;flex:1"><input type="file" accept="image/*" data-file="${f.name}"><input type="hidden" name="${f.name}" value="${esc(val)}"><button type="button" class="btn sm" data-clear-img="${f.name}">Bild entfernen</button></div></div>`;
+      else if (f.type === 'file') input = `<div class="stack" style="gap:.4rem">
+          <input type="file" accept="application/pdf,image/*" data-doc="${f.name}">
+          <input type="hidden" name="${f.name}" value="${esc(val)}"><input type="hidden" name="${f.name}Name" value="${esc(v[f.name + 'Name'] || '')}">
+          <div class="small muted" data-docname>${v[f.name + 'Name'] ? '📎 ' + esc(v[f.name + 'Name']) : 'Noch keine Datei'}</div></div>`;
       else input = `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(val)}" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.min !== undefined ? `min="${f.min}"` : ''}>`;
       return `<label class="${cls}">${esc(f.label)}${input}</label>`;
     };
@@ -307,6 +333,15 @@
       form.elements[inp.dataset.file].value = data;
       $('[data-preview]', inp.closest('.img-pick')).style.backgroundImage = `url('${data}')`;
     }));
+    $$('[data-doc]', form).forEach((inp) => inp.addEventListener('change', async () => {
+      const file = inp.files[0]; if (!file) return;
+      if (file.size > 8 * 1024 * 1024) { toast('Datei ist größer als 8 MB'); inp.value = ''; return; }
+      const data = file.type.startsWith('image/') ? await fileToDataUrl(file, 2000, 0.85)
+        : await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+      form.elements[inp.dataset.doc].value = data;
+      form.elements[inp.dataset.doc + 'Name'].value = file.name;
+      $('[data-docname]', inp.parentElement).textContent = '📎 ' + file.name;
+    }));
     $$('[data-clear-img]', form).forEach((b) => b.addEventListener('click', () => {
       form.elements[b.dataset.clearImg].value = '';
       $('[data-preview]', b.closest('.img-pick')).style.backgroundImage = '';
@@ -317,7 +352,10 @@
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const data = {};
-      fields.forEach((f) => { data[f.name] = form.elements[f.name].value; });
+      fields.forEach((f) => {
+        data[f.name] = form.elements[f.name].value;
+        if (f.type === 'file') data[f.name + 'Name'] = form.elements[f.name + 'Name'].value;
+      });
       modal.close();
       onSave(data);
     });
@@ -340,15 +378,13 @@
     const next = upcoming[0] || [...active].sort(byDate)[0];
     const after = upcoming[1];
     const tasks = [];
-    active.forEach((e) => e.tasks.forEach((k) => { if (!k.done) tasks.push({ e, k }); }));
+    allTasks().forEach(({ e, k }) => { if (!k.done && (!e || isActive(e))) tasks.push({ e, k }); });
     tasks.sort((a, b) => (a.k.due || '9999').localeCompare(b.k.due || '9999'));
     const posts = state.social.posts.filter((p) => p.status !== 'Veröffentlicht' && (!p.date || p.date >= t)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
     const posts14 = posts.filter((p) => p.date && p.date <= addDays(t, 14)).length;
-    const hour = new Date().getHours();
-    const hello = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
     const budget = active.reduce((s, e) => s + num(e.budget), 0);
     const planned = active.reduce((s, e) => s + plannedCosts(e), 0);
-    const bg = (src) => src ? `background-image:url('${esc(safeUrl(src))}')` : '';
+    const bg =(src) => src ? `background-image:url('${esc(safeUrl(src))}')` : '';
 
     // Fortschritt des nächsten Events (erledigte Aufgaben)
     const nTotal = next ? next.tasks.length : 0;
@@ -373,11 +409,12 @@
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>
             </button>
           </div>
-          <h1 class="display">${hello}.</h1>
+          <h1 class="display">Hallo Fulya.</h1>
           <p class="lead">${lead.slice(0, -1).join(', ')}${lead.length > 1 ? ' und ' : ''}${lead[lead.length - 1]}.</p>
           <div class="chips">
-            <a class="pill" href="#/events">Eventplanung</a>
-            <a class="pill" href="#/stammdaten">Stammdaten</a>
+            <a class="pill" href="#/projects">Projects</a>
+            <a class="pill" href="#/tasks">Tasks</a>
+            <a class="pill" href="#/relations">Relationships</a>
             <a class="pill" href="#/ci">CI & Brand</a>
             <a class="pill" href="#/social">Social Media</a>
           </div>
@@ -414,11 +451,11 @@
           </button>`}
 
         <section class="tile tasks">
-          <div class="tile-head"><h2 class="tile-title">Aufgaben.</h2><span class="pill">${tasks.length} offen</span></div>
+          <div class="tile-head"><h2 class="tile-title">Aufgaben.</h2><a class="pill" href="#/tasks">${tasks.length} offen</a></div>
           ${tasks.length ? `<ul class="list compact">${tasks.slice(0, 5).map(({ e, k }) => `
-            <li><input type="checkbox" data-a="done-task" data-e="${e.id}" data-t="${k.id}" aria-label="Erledigt">
+            <li><input type="checkbox" data-a="done-task" data-e="${e ? e.id : ''}" data-t="${k.id}" aria-label="Erledigt">
               <div class="grow"><div class="ellipsis">${esc(k.text)}</div>
-              <div class="small muted ellipsis">${k.due ? `<span class="${k.due < t ? 'overdue' : ''}">${fmtShort(k.due)}</span> · ` : ''}${esc(e.title)}</div></div></li>`).join('')}</ul>`
+              <div class="small muted ellipsis">${k.due ? `<span class="${k.due < t ? 'overdue' : ''}">${fmtShort(k.due)}</span> · ` : ''}${esc(e ? e.title : 'Allgemein')}</div></div></li>`).join('')}</ul>`
             : '<p class="muted">Alles erledigt ✓</p>'}
         </section>
 
@@ -435,7 +472,7 @@
         </section>
 
         <section class="tile upcoming">
-          <div class="tile-head"><h2 class="tile-title">Kommende Events.</h2><a class="pill" href="#/events">Alle ansehen</a></div>
+          <div class="tile-head"><h2 class="tile-title">Kommende Events.</h2><a class="pill" href="#/projects">Alle ansehen</a></div>
           ${upcoming.length ? `<ul class="list">${upcoming.slice(0, 5).map((e) => {
             const d = parseIso(e.date);
             return `<li><div class="date"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
@@ -446,10 +483,11 @@
         </section>
 
         <section class="tile budget">
-          <h2 class="tile-title">Budget.</h2>
-          <div class="big-text ${budget && planned > budget ? 'neg' : ''}">${eur(planned)}</div>
-          <div class="small muted">verplant von ${eur(budget)} (aktive Events)</div>
-          <div class="progress ${budget && planned > budget ? 'over' : ''}" style="flex:none;margin-top:auto"><div style="width:${budget ? Math.min(100, (planned / budget) * 100) : 0}%"></div></div>
+          <div class="tile-head"><h2 class="tile-title">Finanzen.</h2><a class="pill" href="#/income">Income</a></div>
+          <div><div class="small muted">Einnahmen gesamt</div><div class="big-text">${eur(incomeSum(state.income))}</div></div>
+          <div><div class="small muted">Offene Rechnungen</div><div class="big-text ${state.invoices.some(invoiceOverdue) ? 'neg' : ''}" style="font-size:1.5rem">${eur(state.invoices.filter((i) => i.status !== 'Bezahlt' && i.type !== 'out').reduce((x, i) => x + num(i.amount), 0))}</div></div>
+          <div style="margin-top:auto"><div class="small muted" style="margin-bottom:.35rem">Budget verplant: ${eur(planned)} von ${eur(budget)}</div>
+          <div class="progress ${budget && planned > budget ? 'over' : ''}" style="flex:none"><div style="width:${budget ? Math.min(100, (planned / budget) * 100) : 0}%"></div></div></div>
         </section>
       </div>`;
   }
@@ -470,7 +508,7 @@
 
     app.innerHTML = `
       <div class="page-head">
-        <div><h1>Eventplanung</h1><p>Alle Events, die du planst – klick auf eine Karte zum Bearbeiten.</p></div>
+        <div><h1>Projects</h1><p>Alle Events, die du planst – klick auf eine Karte zum Bearbeiten.</p></div>
         <div class="actions"><button class="btn primary" data-a="new-event">+ Neues Event</button></div>
       </div>
       <div class="toolbar">
@@ -526,7 +564,7 @@
   // ====================================================================
   function renderEvent(id) {
     const e = eventById(id);
-    if (!e) { app.innerHTML = `<div class="card empty">Event nicht gefunden.<br><br><a class="btn" href="#/events">Zur Eventplanung</a></div>`; return; }
+    if (!e) { app.innerHTML = `<div class="card empty">Event nicht gefunden.<br><br><a class="btn" href="#/projects">Zu den Projects</a></div>`; return; }
     const tabs = [
       ['overview', 'Überblick'],
       ['ideas', `Ideen & Moodboard${e.mood.length ? ' · ' + e.mood.length : ''}`],
@@ -535,7 +573,7 @@
       ['guests', `Gäste${e.guests.length ? ' · ' + guestsYes(e) : ''}`],
     ];
     app.innerHTML = `
-      <a class="back" href="#/events">← Eventplanung</a>
+      <a class="back" href="#/projects">← Projects</a>
       <div class="page-head" style="margin-bottom:0">
         <div style="flex:1;min-width:240px">
           <input class="title-input" id="evTitle" value="${esc(e.title)}" aria-label="Titel">
@@ -621,7 +659,11 @@
           <li><span class="grow muted">Kosten geplant</span><strong class="${num(e.budget) && cost > num(e.budget) ? 'neg' : ''}">${eur(cost)}${num(e.budget) ? ' / ' + eur(num(e.budget)) : ''}</strong></li>
           <li><span class="grow muted">Ergebnis</span><strong class="${rev - cost < 0 ? 'neg' : ''}">${eur(rev - cost)}</strong></li>
           <li><span class="grow muted">Offene Aufgaben</span><strong>${openTasks(e)}</strong></li>
-        </ul>`;
+          <li><span class="grow muted">Tickets verkauft</span><strong>${ticketsSold(e)}${num(e.capacity) ? ' / ' + num(e.capacity) : ''}</strong></li>
+          <li><span class="grow muted">Einnahmen (Ist)</span><strong>${eur(incomeSum(incomeFor(e)))}</strong></li>
+          <li><span class="grow muted">Rechnungen offen</span><strong>${eur(state.invoices.filter((i) => i.eventId === e.id && i.status !== 'Bezahlt' && i.type !== 'out').reduce((x, i) => x + num(i.amount), 0))}</strong></li>
+        </ul>
+        <div class="add-row"><a class="btn sm" href="#/income" data-a="go-income" data-id="${e.id}">Income</a><a class="btn sm" href="#/invoices" data-a="go-invoices" data-id="${e.id}">Invoices</a></div>`;
     };
     summary();
     bind(body, e, (key) => {
@@ -756,7 +798,8 @@
       </section>`;
     $$('.task [data-f]', body).forEach((el) => el.addEventListener('change', () => {
       const k = e.tasks.find((x) => x.id === el.closest('.task').dataset.tid); if (!k) return;
-      k[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value;
+      if (el.dataset.f === 'done') setTaskStatus(k, el.checked ? 'done' : 'todo');
+      else k[el.dataset.f] = el.value;
       save(); renderEvent(e.id);
     }));
     $('#taskForm').addEventListener('submit', (ev) => {
@@ -905,7 +948,7 @@
     }
     app.innerHTML = `
       <div class="page-head">
-        <div><h1>Stammdaten</h1><p>Locations und Unternehmen, mit denen du planst.</p></div>
+        <div><h1>Relationship Management</h1><p>Locations und Unternehmen, mit denen du planst.</p></div>
         <div class="actions"><button class="btn primary" data-a="${isLoc ? 'new-location' : 'new-partner'}">+ ${isLoc ? 'Location' : 'Partner'}</button></div>
       </div>
       <div class="tabs" style="margin-top:0">
@@ -1085,6 +1128,363 @@
   }
 
   // ====================================================================
+  // Tasks – Kanban-Board
+  // ====================================================================
+  const projectOpts = () => [['', 'Allgemein (ohne Projekt)'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])];
+
+  function editTask(eid, tid) {
+    const k = tid ? findTask(eid, tid) : null;
+    openForm({
+      title: k ? 'Aufgabe bearbeiten' : 'Neue Aufgabe',
+      fields: [
+        { name: 'text', label: 'Aufgabe', required: true, full: true },
+        { name: 'eventId', label: 'Projekt', type: 'select', options: projectOpts(), full: true },
+        { name: 'status', label: 'Spalte', type: 'select', options: TASK_COLS },
+        { name: 'due', label: 'Fällig am', type: 'date' },
+        { name: 'notes', label: 'Notizen', type: 'textarea', full: true },
+      ],
+      values: k ? { ...k, eventId: eid || '', status: taskStatus(k) } : { eventId: ui.taskFilter && !['alle', 'general'].includes(ui.taskFilter) ? ui.taskFilter : '', status: 'todo' },
+      onSave: (d) => {
+        const task = k || { id: uid() };
+        task.text = d.text.trim(); task.due = d.due; task.notes = d.notes;
+        setTaskStatus(task, d.status);
+        if (!k || (d.eventId || '') !== (eid || '')) {
+          if (k) { // Projekt gewechselt → umziehen
+            if (eid) { const e = eventById(eid); e.tasks = e.tasks.filter((x) => x.id !== k.id); }
+            else state.tasks = state.tasks.filter((x) => x.id !== k.id);
+          }
+          (d.eventId ? eventById(d.eventId).tasks : state.tasks).push(task);
+        }
+        save(); route(); toast('Aufgabe gespeichert');
+      },
+      onDelete: k ? () => {
+        if (eid) { const e = eventById(eid); e.tasks = e.tasks.filter((x) => x.id !== k.id); }
+        else state.tasks = state.tasks.filter((x) => x.id !== k.id);
+        save(); route(); toast('Aufgabe gelöscht');
+      } : null,
+    });
+  }
+
+  function renderTasks() {
+    const t = today();
+    const f = ui.taskFilter || 'alle';
+    const items = allTasks().filter(({ e }) => f === 'alle' ? (!e || isActive(e)) : f === 'general' ? !e : e && e.id === f);
+    const col = (key) => items.filter(({ k }) => taskStatus(k) === key)
+      .sort((a, b) => (a.k.due || '9999').localeCompare(b.k.due || '9999'));
+    const card = ({ k, e }, key) => `
+      <article class="kcard" draggable="true" data-e="${e ? e.id : ''}" data-t="${k.id}" tabindex="0">
+        <div class="ktext">${esc(k.text)}</div>
+        <div class="kmeta">
+          <span class="pill small-pill">${esc(e ? e.title : 'Allgemein')}</span>
+          ${k.due ? `<span class="small ${key !== 'done' && k.due < t ? 'overdue' : 'muted'}">${fmtShort(k.due)}</span>` : ''}
+        </div>
+        <div class="kmove">
+          ${key !== 'todo' ? `<button class="x" data-a="task-move" data-dir="-1" title="Nach links" aria-label="Nach links">←</button>` : '<span></span>'}
+          ${key !== 'done' ? `<button class="x" data-a="task-move" data-dir="1" title="Nach rechts" aria-label="Nach rechts">→</button>` : ''}
+        </div>
+      </article>`;
+    app.innerHTML = `
+      <div class="page-head">
+        <div><h1>Tasks</h1><p>Alle Aufgaben aus deinen Projects und allgemeine To-dos. Karten per Drag & Drop verschieben.</p></div>
+        <div class="actions"><button class="btn primary" data-a="new-task">+ Aufgabe</button></div>
+      </div>
+      <div class="toolbar">
+        <select id="taskFilter" aria-label="Projekt filtern" style="background:var(--surface)">
+          ${opts([['alle', 'Alle aktiven Projekte'], ['general', 'Nur allgemeine Aufgaben'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])], f)}
+        </select>
+        <span class="small muted">${items.filter(({ k }) => !k.done).length} offen · ${items.filter(({ k }) => k.done).length} erledigt</span>
+      </div>
+      <div class="kanban">
+        ${TASK_COLS.map(([key, label]) => {
+          const list = col(key);
+          return `<section class="kcol" data-col="${key}">
+            <div class="kcol-head"><h2 class="tile-title" style="font-size:1.2rem">${label}.</h2><span class="pill">${list.length}</span></div>
+            <div class="kcards">${list.map((x) => card(x, key)).join('') || '<div class="kempty">Hierher ziehen</div>'}</div>
+            ${key === 'todo' ? `<form class="kadd" id="quickTask"><input name="text" placeholder="+ Schnell hinzufügen …" aria-label="Neue Aufgabe"></form>` : ''}
+          </section>`;
+        }).join('')}
+      </div>`;
+    $('#taskFilter').addEventListener('change', (ev) => { ui.taskFilter = ev.target.value; renderTasks(); });
+    $('#quickTask').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const text = ev.target.text.value.trim(); if (!text) return;
+      const task = { id: uid(), text, due: '', done: false, status: 'todo' };
+      const target = !['alle', 'general'].includes(f) ? eventById(f) : null;
+      (target ? target.tasks : state.tasks).push(task);
+      save(); renderTasks(); $('#quickTask input').focus();
+    });
+    // Drag & Drop
+    let drag = null;
+    $$('.kcard', app).forEach((c) => {
+      c.addEventListener('dragstart', (ev) => { drag = c; c.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', c.dataset.t); });
+      c.addEventListener('dragend', () => { c.classList.remove('dragging'); $$('.kcol', app).forEach((x) => x.classList.remove('over')); });
+      c.addEventListener('click', (ev) => { if (ev.target.closest('button')) return; editTask(c.dataset.e, c.dataset.t); });
+      c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') editTask(c.dataset.e, c.dataset.t); });
+    });
+    $$('.kcol', app).forEach((colEl) => {
+      colEl.addEventListener('dragover', (ev) => { if (!drag) return; ev.preventDefault(); colEl.classList.add('over'); });
+      colEl.addEventListener('dragleave', (ev) => { if (!colEl.contains(ev.relatedTarget)) colEl.classList.remove('over'); });
+      colEl.addEventListener('drop', (ev) => {
+        ev.preventDefault(); if (!drag) return;
+        const k = findTask(drag.dataset.e, drag.dataset.t);
+        if (k) { setTaskStatus(k, colEl.dataset.col); save(); }
+        drag = null; renderTasks();
+      });
+    });
+  }
+
+  // ====================================================================
+  // Invoices
+  // ====================================================================
+  function editInvoice(id) {
+    const inv = id ? state.invoices.find((x) => x.id === id) : null;
+    openForm({
+      title: inv ? 'Rechnung bearbeiten' : 'Neue Rechnung',
+      fields: [
+        { name: 'type', label: 'Art', type: 'select', options: INVOICE_TYPES, full: true },
+        { name: 'number', label: 'Rechnungsnummer', placeholder: 'z. B. RE-2026-014' },
+        { name: 'amount', label: 'Betrag brutto (€)', type: 'number', step: '0.01', min: 0, required: true },
+        { name: 'date', label: 'Rechnungsdatum', type: 'date' },
+        { name: 'due', label: 'Fällig am', type: 'date' },
+        { name: 'eventId', label: 'Projekt', type: 'select', options: [['', '– kein Projekt –'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])] },
+        { name: 'partnerId', label: 'Partner (Relationships)', type: 'select', options: [['', '– keiner –'], ...state.partners.map((p) => [p.id, p.name]), ...state.locations.map((l) => ['loc:' + l.id, l.name + ' (Location)'])] },
+        { name: 'counterparty', label: 'Oder Name Rechnungssteller:in / Empfänger:in', full: true },
+        { name: 'status', label: 'Status', type: 'select', options: ['Offen', 'Bezahlt'] },
+        { name: 'paidAt', label: 'Bezahlt am', type: 'date' },
+        { name: 'file', label: 'Rechnung (PDF oder Foto, max. 8 MB)', type: 'file', full: true },
+        { name: 'notes', label: 'Notizen', type: 'textarea', rows: 2, full: true },
+      ],
+      values: inv || { type: 'in', status: 'Offen', date: today(), due: addDays(today(), 14), eventId: ui.invoiceEvent && ui.invoiceEvent !== 'alle' ? ui.invoiceEvent : '' },
+      onSave: (d) => {
+        if (d.status === 'Bezahlt' && !d.paidAt) d.paidAt = today();
+        if (inv) Object.assign(inv, d); else state.invoices.push({ id: uid(), ...d });
+        save(); route(); toast('Rechnung gespeichert');
+      },
+      onDelete: inv ? () => { state.invoices = state.invoices.filter((x) => x.id !== inv.id); save(); route(); toast('Rechnung gelöscht'); } : null,
+    });
+  }
+  const invoiceParty = (inv) => {
+    if (inv.partnerId?.startsWith('loc:')) return locById(inv.partnerId.slice(4))?.name || inv.counterparty || '';
+    return partnerById(inv.partnerId)?.name || inv.counterparty || '';
+  };
+
+  function renderInvoices() {
+    const f = ui.invoiceFilter || 'offen';
+    const ev = ui.invoiceEvent || 'alle';
+    const base = state.invoices.filter((i) => ev === 'alle' || i.eventId === ev);
+    const list = base.filter((i) => f === 'alle' || (f === 'offen' ? i.status !== 'Bezahlt' : i.status === 'Bezahlt'))
+      .sort((a, b) => (a.status === 'Bezahlt') - (b.status === 'Bezahlt') || (a.due || a.date || '').localeCompare(b.due || b.date || ''));
+    const sum = (arr) => arr.reduce((s, i) => s + num(i.amount), 0);
+    const openIn = base.filter((i) => i.type !== 'out' && i.status !== 'Bezahlt');
+    const overdue = base.filter(invoiceOverdue);
+    const openOut = base.filter((i) => i.type === 'out' && i.status !== 'Bezahlt');
+    const paid = base.filter((i) => i.status === 'Bezahlt');
+    app.innerHTML = `
+      <div class="page-head">
+        <div><h1>Invoices</h1><p>Rechnungen zu deinen Events – Kosten von Partnern und Rechnungen an Kund:innen.</p></div>
+        <div class="actions"><button class="btn primary" data-a="new-invoice">+ Rechnung</button></div>
+      </div>
+      <div class="stat-row">
+        <div class="tile"><div class="small muted">Offen zu zahlen</div><div class="big-text">${eur(sum(openIn))}</div><div class="small muted">${openIn.length} Rechnungen</div></div>
+        <div class="tile"><div class="small muted">Überfällig</div><div class="big-text ${overdue.length ? 'neg' : ''}">${eur(sum(overdue))}</div><div class="small muted">${overdue.length} Rechnungen</div></div>
+        <div class="tile"><div class="small muted">Offen von Kund:innen</div><div class="big-text">${eur(sum(openOut))}</div><div class="small muted">${openOut.length} Ausgangsrechnungen</div></div>
+        <div class="tile"><div class="small muted">Bezahlt</div><div class="big-text">${eur(sum(paid))}</div><div class="small muted">${paid.length} Rechnungen</div></div>
+      </div>
+      <div class="toolbar">
+        <div class="segmented">${[['offen', 'Offen'], ['bezahlt', 'Bezahlt'], ['alle', 'Alle']].map(([k, l]) => `<button data-a="invoice-filter" data-f="${k}" class="${f === k ? 'active' : ''}">${l}</button>`).join('')}</div>
+        <select id="invoiceEvent" style="background:var(--surface)" aria-label="Projekt">${opts([['alle', 'Alle Projekte'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])], ev)}</select>
+      </div>
+      <section class="tile">
+        ${list.length ? `<div class="table-wrap"><table class="rows">
+          <thead><tr><th>Rechnung</th><th>Von / An</th><th>Projekt</th><th>Fällig</th><th class="num">Betrag</th><th>Status</th><th></th></tr></thead>
+          <tbody>${list.map((i) => {
+            const e = eventById(i.eventId); const st = invoiceState(i);
+            return `<tr data-a="edit-invoice" data-id="${i.id}">
+              <td><strong>${esc(i.number || 'Ohne Nr.')}</strong><div class="small muted">${i.type === 'out' ? 'Ausgang' : 'Eingang'} · ${i.date ? fmtShort(i.date) : '–'}</div></td>
+              <td>${esc(invoiceParty(i)) || '<span class="muted">–</span>'}</td>
+              <td>${e ? esc(e.title) : '<span class="muted">–</span>'}</td>
+              <td class="${st === 'Überfällig' ? 'overdue' : ''}">${i.due ? fmtShort(i.due) : '–'}</td>
+              <td class="num"><strong>${i.type === 'out' ? '+' : ''}${eur(num(i.amount))}</strong></td>
+              <td>${badge(st, INVOICE_CLS[st])}</td>
+              <td>${i.file ? `<button class="round sm" data-a="open-invoice-file" data-id="${i.id}" title="${esc(i.fileName || 'Datei öffnen')}" aria-label="Datei öffnen">📎</button>` : ''}</td>
+            </tr>`;
+          }).join('')}</tbody></table></div>`
+          : `<div class="empty">Keine Rechnungen ${f === 'offen' ? 'offen' : 'gefunden'}.<br><br><button class="btn primary" data-a="new-invoice">+ Rechnung erfassen</button></div>`}
+      </section>`;
+    $('#invoiceEvent').addEventListener('change', (e2) => { ui.invoiceEvent = e2.target.value; renderInvoices(); });
+  }
+
+  // ====================================================================
+  // Income – Ticketverkäufe & Einnahmen
+  // ====================================================================
+  function editIncome(id, preset = {}) {
+    const inc = id ? state.income.find((x) => x.id === id) : null;
+    openForm({
+      title: inc ? 'Einnahme bearbeiten' : 'Neue Einnahme',
+      fields: [
+        { name: 'date', label: 'Datum', type: 'date' },
+        { name: 'source', label: 'Quelle', type: 'select', options: INCOME_SOURCES },
+        { name: 'eventId', label: 'Projekt', type: 'select', options: [['', '– kein Projekt –'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])], full: true },
+        { name: 'buyer', label: 'Käufer:in / Kunde', full: true },
+        { name: 'qty', label: 'Anzahl Tickets', type: 'number', min: 0 },
+        { name: 'amount', label: 'Betrag brutto (€)', type: 'number', step: '0.01', min: 0, required: true },
+        { name: 'fee', label: 'Gebühren (€, z. B. Zahlungsanbieter)', type: 'number', step: '0.01', min: 0 },
+        { name: 'ref', label: 'Bestell-Nr.' },
+        { name: 'note', label: 'Notiz', type: 'textarea', rows: 2, full: true },
+      ],
+      values: inc || { date: today(), source: 'Website-Tickets', qty: 1, eventId: ui.incomeEvent && ui.incomeEvent !== 'alle' ? ui.incomeEvent : '', ...preset },
+      onSave: (d) => {
+        if (inc) Object.assign(inc, d); else state.income.push({ id: uid(), ...d });
+        save(); route(); toast('Einnahme gespeichert');
+      },
+      onDelete: inc ? () => { state.income = state.income.filter((x) => x.id !== inc.id); save(); route(); toast('Einnahme gelöscht'); } : null,
+    });
+  }
+
+  // Einfacher CSV-Parser (Komma oder Semikolon, Anführungszeichen)
+  function parseCsv(text) {
+    const first = text.split(/\r?\n/)[0] || '';
+    const sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : (first.includes('\t') ? '\t' : ',');
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((x) => x.trim()));
+  }
+  function importIncomeCsv(text) {
+    const rows = parseCsv(text.replace(/^﻿/, ''));
+    if (rows.length < 2) return toast('Keine Daten in der Datei gefunden');
+    const head = rows[0].map((h) => h.toLowerCase().trim());
+    const find = (...keys) => head.findIndex((h) => keys.some((k) => h.includes(k)));
+    const c = {
+      date: find('datum', 'date', 'created', 'bestellt'),
+      buyer: find('käufer', 'kunde', 'customer', 'buyer', 'name', 'email', 'e-mail'),
+      qty: find('anzahl', 'menge', 'qty', 'quantity', 'tickets', 'stück'),
+      amount: find('betrag', 'amount', 'total', 'summe', 'gesamt', 'preis', 'price'),
+      fee: find('gebühr', 'fee'),
+      event: find('event', 'veranstaltung', 'produkt', 'product', 'artikel', 'item', 'ticket'),
+      ref: find('bestell', 'order', 'nr', 'id'),
+    };
+    if (c.amount < 0) return toast('Spalte für den Betrag nicht gefunden (z. B. „Betrag“ oder „Total“)');
+    const toIso = (v) => {
+      const s = String(v || '').trim();
+      let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/); if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${pad(m[2])}-${pad(m[1])}`;
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return `${m[3]}-${pad(m[1])}-${pad(m[2])}`;
+      return today();
+    };
+    const money = (v) => { let s = String(v || '').replace(/[^\d,.-]/g, ''); if (s.includes(',') && s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); return num(s); };
+    // Event-Zuordnung über gemeinsame Wörter (z. B. „Ticket Supper Club“ → „Supper Club Dezember“)
+    const STOP = new Set(['ticket', 'tickets', 'für', 'fuer', 'the', 'and', 'und', 'der', 'die', 'das', 'beispiel', 'event', 'eintritt', 'person']);
+    const words = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').split(' ').filter((w) => w.length > 2 && !STOP.has(w));
+    const matchEvent = (name) => {
+      const n = words(name); if (!n.length) return '';
+      let best = '', score = 0;
+      state.events.forEach((e) => {
+        const w = words(e.title); const hit = n.filter((x) => w.includes(x)).length;
+        if (hit > score && hit >= Math.min(2, w.length, n.length)) { best = e.id; score = hit; }
+      });
+      return best;
+    };
+    const existing = new Set(state.income.map((i) => i.ref).filter(Boolean));
+    let added = 0, skipped = 0;
+    rows.slice(1).forEach((r) => {
+      const amount = money(r[c.amount]); if (!amount) return;
+      const ref = c.ref >= 0 ? String(r[c.ref] || '').trim() : '';
+      if (ref && existing.has(ref)) { skipped++; return; }
+      state.income.push({
+        id: uid(), date: c.date >= 0 ? toIso(r[c.date]) : today(), source: 'Website-Tickets',
+        eventId: c.event >= 0 ? matchEvent(r[c.event]) : (ui.incomeEvent && ui.incomeEvent !== 'alle' ? ui.incomeEvent : ''),
+        buyer: c.buyer >= 0 ? r[c.buyer] : '', qty: c.qty >= 0 ? num(r[c.qty]) || 1 : 1,
+        amount, fee: c.fee >= 0 ? money(r[c.fee]) : '', ref, note: 'CSV-Import',
+      });
+      if (ref) existing.add(ref);
+      added++;
+    });
+    save(); renderIncome();
+    toast(`${added} Einnahmen importiert${skipped ? `, ${skipped} doppelte übersprungen` : ''}`);
+  }
+
+  function renderIncome() {
+    const ev = ui.incomeEvent || 'alle';
+    const list = state.income.filter((i) => ev === 'alle' || i.eventId === ev).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const gross = list.reduce((s, i) => s + num(i.amount), 0);
+    const fees = list.reduce((s, i) => s + num(i.fee), 0);
+    const tickets = list.filter((i) => i.source === 'Website-Tickets' || i.source === 'Abendkasse').reduce((s, i) => s + num(i.qty), 0);
+    const ticketRevenue = list.filter((i) => i.source === 'Website-Tickets' || i.source === 'Abendkasse').reduce((s, i) => s + num(i.amount), 0);
+    const projects = [...state.events].filter((e) => incomeFor(e).length || (isActive(e) && num(e.price))).sort(byDate);
+    app.innerHTML = `
+      <div class="page-head">
+        <div><h1>Income</h1><p>Ticketverkäufe von azakistable und weitere Einnahmen.</p></div>
+        <div class="actions">
+          <label class="btn">CSV importieren<input type="file" accept=".csv,text/csv,text/plain" id="csvFile" class="hidden"></label>
+          <button class="btn primary" data-a="new-income">+ Einnahme</button>
+        </div>
+      </div>
+      <div class="stat-row">
+        <div class="tile"><div class="small muted">Einnahmen netto</div><div class="big-text">${eur(gross - fees)}</div><div class="small muted">${eur(gross)} brutto</div></div>
+        <div class="tile"><div class="small muted">Tickets verkauft</div><div class="big-text">${tickets}</div><div class="small muted">${list.length} Buchungen</div></div>
+        <div class="tile"><div class="small muted">Ø pro Ticket</div><div class="big-text">${tickets ? eur(ticketRevenue / tickets) : '–'}</div><div class="small muted">brutto</div></div>
+        <div class="tile"><div class="small muted">Gebühren</div><div class="big-text">${eur(fees)}</div><div class="small muted">Zahlungsanbieter etc.</div></div>
+      </div>
+      <div class="grid main-side" style="gap:12px">
+        <section class="tile">
+          <div class="tile-head">
+            <h2 class="tile-title">Buchungen.</h2>
+            <select id="incomeEvent" style="width:auto;background:var(--surface-2)" aria-label="Projekt">${opts([['alle', 'Alle Projekte'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])], ev)}</select>
+          </div>
+          ${list.length ? `<div class="table-wrap"><table class="rows">
+            <thead><tr><th>Datum</th><th>Käufer:in</th><th>Projekt</th><th class="num">Tickets</th><th class="num">Betrag</th></tr></thead>
+            <tbody>${list.map((i) => `<tr data-a="edit-income" data-id="${i.id}">
+              <td>${i.date ? fmtShort(i.date) : '–'}<div class="small muted">${esc(i.source)}</div></td>
+              <td>${esc(i.buyer) || '<span class="muted">–</span>'}${i.ref ? `<div class="small muted">#${esc(i.ref)}</div>` : ''}</td>
+              <td>${eventById(i.eventId) ? esc(eventById(i.eventId).title) : '<span class="muted">–</span>'}</td>
+              <td class="num">${num(i.qty) || '–'}</td>
+              <td class="num"><strong>${eur(num(i.amount))}</strong>${num(i.fee) ? `<div class="small muted">− ${eur(num(i.fee))}</div>` : ''}</td>
+            </tr>`).join('')}</tbody></table></div>`
+            : '<div class="empty">Noch keine Einnahmen erfasst.</div>'}
+        </section>
+        <div class="stack" style="gap:12px">
+          <section class="tile">
+            <h2 class="tile-title">Pro Event.</h2>
+            ${projects.length ? `<ul class="list">${projects.map((e) => {
+              const sold = ticketsSold(e), cap = num(e.capacity), inc = incomeSum(incomeFor(e));
+              return `<li><a class="grow" href="#/event/${e.id}"><div class="ellipsis"><strong>${esc(e.title)}</strong></div>
+                <div class="small muted">${sold}${cap ? ' / ' + cap : ''} Tickets · ${eur(inc)}</div>
+                ${cap ? `<div class="progress" style="margin-top:.35rem"><div style="width:${Math.min(100, (sold / cap) * 100)}%"></div></div>` : ''}</a>
+                <button class="round sm" data-a="new-income-for" data-id="${e.id}" title="Verkauf erfassen" aria-label="Verkauf erfassen">+</button></li>`;
+            }).join('')}</ul>` : '<p class="muted">Noch keine Events mit Ticketpreis.</p>'}
+          </section>
+          <section class="tile posts">
+            <h2 class="tile-title">Website-Tickets.</h2>
+            <p class="small" style="margin:0">Exportiere die Bestellungen aus deinem Ticket-/Shop-System als CSV und lade sie über „CSV importieren“ hoch. Erkannt werden Spalten wie Datum, Name, Anzahl, Betrag, Gebühr, Event/Produkt und Bestell-Nr. Doppelte Bestellungen werden übersprungen.</p>
+            <p class="small muted" style="margin:0">Automatischer Abgleich: Sag mir, welches System azakistable für Tickets nutzt (z. B. Shopify, Squarespace, Eventbrite, pretix) – dann schauen wir, was möglich ist.</p>
+          </section>
+        </div>
+      </div>`;
+    $('#incomeEvent').addEventListener('change', (e2) => { ui.incomeEvent = e2.target.value; renderIncome(); });
+    $('#csvFile').addEventListener('change', async (e2) => { const file = e2.target.files[0]; if (file) importIncomeCsv(await file.text()); });
+  }
+
+  function openDataUrl(dataUrl) {
+    try {
+      const [meta, b64] = dataUrl.split(',');
+      const mime = (meta.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+      const bin = atob(b64); const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([arr], { type: mime }));
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch { toast('Datei konnte nicht geöffnet werden'); }
+  }
+
+  // ====================================================================
   // Daten & Backup
   // ====================================================================
   function renderData() {
@@ -1134,11 +1534,11 @@
       if (!confirm(`„${e.title}“ wirklich löschen? Moodboard, Budget und Aufgaben gehen verloren.`)) return;
       state.events = state.events.filter((x) => x.id !== d.id);
       state.social.posts.forEach((p) => { if (p.eventId === d.id) p.eventId = ''; });
-      save(); toast('Event gelöscht'); location.hash = '#/events';
+      save(); toast('Event gelöscht'); location.hash = '#/projects';
     },
     'done-task': (d) => {
-      const k = eventById(d.e)?.tasks.find((x) => x.id === d.t);
-      if (k) { k.done = true; save(); toast('Erledigt ✓'); setTimeout(route, 300); }
+      const k = findTask(d.e, d.t);
+      if (k) { setTaskStatus(k, 'done'); save(); toast('Erledigt ✓'); setTimeout(route, 300); }
     },
     'del-idea': (d) => { const e = currentEvent(); e.ideas = e.ideas.filter((x) => x.id !== d.id); save(); route(); },
     'del-mood': (d) => { const e = currentEvent(); if (!confirm('Bild entfernen?')) return; e.mood = e.mood.filter((x) => x.id !== d.id); save(); route(); },
@@ -1162,12 +1562,28 @@
     'edit-location': (d) => editLocation(d.id),
     'new-partner': () => editPartner(null),
     'edit-partner': (d) => editPartner(d.id),
-    'stamm-tab': (d) => { ui.stammTab = d.tab; ui.stammSearch = ''; if (location.hash !== '#/stammdaten') location.hash = '#/stammdaten'; else renderStammdaten(); },
+    'stamm-tab': (d) => { ui.stammTab = d.tab; ui.stammSearch = ''; if (location.hash !== '#/relations') location.hash = '#/relations'; else renderStammdaten(); },
     'partner-cat': (d) => { ui.partnerCat = d.c; renderStammdaten(); },
     'add-color': () => { state.brand.colors.push({ id: uid(), name: 'Neue Farbe', hex: '#CCCCCC', usage: '' }); save(); renderCI(); },
     'del-color': (d) => { state.brand.colors = state.brand.colors.filter((x) => x.id !== d.id); save(); renderCI(); },
     'add-font': () => { state.brand.fonts.push({ id: uid(), name: 'Neue Schrift', usage: '' }); save(); renderCI(); },
     'del-font': (d) => { state.brand.fonts = state.brand.fonts.filter((x) => x.id !== d.id); save(); renderCI(); },
+    'go-income': (d) => { ui.incomeEvent = d.id; location.hash = '#/income'; },
+    'go-invoices': (d) => { ui.invoiceEvent = d.id; ui.invoiceFilter = 'alle'; location.hash = '#/invoices'; },
+    'new-task': () => editTask(null, null),
+    'task-move': (d, el) => {
+      const c = el.closest('.kcard'); const k = findTask(c.dataset.e, c.dataset.t); if (!k) return;
+      const keys = TASK_COLS.map(([x]) => x);
+      const i = Math.max(0, Math.min(keys.length - 1, keys.indexOf(taskStatus(k)) + Number(d.dir)));
+      setTaskStatus(k, keys[i]); save(); renderTasks();
+    },
+    'new-invoice': () => editInvoice(null),
+    'edit-invoice': (d) => editInvoice(d.id),
+    'invoice-filter': (d) => { ui.invoiceFilter = d.f; renderInvoices(); },
+    'open-invoice-file': (d) => { const i = state.invoices.find((x) => x.id === d.id); if (i?.file) openDataUrl(i.file); },
+    'new-income': () => editIncome(null),
+    'new-income-for': (d) => { const e = eventById(d.id); editIncome(null, { eventId: d.id, amount: num(e?.price) || '' }); },
+    'edit-income': (d) => editIncome(d.id),
     'new-post': () => editPost(null),
     'edit-post': (d) => editPost(d.id),
     'social-view': (d) => { ui.socialView = d.v; renderSocial(); },
@@ -1201,7 +1617,7 @@
     if (ev.target.closest('[data-stop]')) return; // Links in Karten
     const el = ev.target.closest('[data-a]');
     if (!el || !actions[el.dataset.a]) return;
-    if (el.tagName === 'A' && el.dataset.a !== 'stamm-tab') return;
+    if (el.tagName === 'A' && !['stamm-tab', 'go-income', 'go-invoices'].includes(el.dataset.a)) return;
     if (el.tagName === 'A') ev.preventDefault();
     actions[el.dataset.a](el.dataset, el);
   });
