@@ -471,19 +471,21 @@
       <div class="bento">
         <section class="tile hero">
           <div class="hero-top">
-            <span class="pill">${fmtLong(t)}</span>
-            <button class="round" data-a="new-post" title="Post planen" aria-label="Post planen">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>
-            </button>
+            <span class="hero-date">${fmtLong(t)}</span>
+            <div class="hero-links">
+              ${state.social.handle
+                ? `<a class="round dark" href="${esc(instaUrl(state.social.handle))}" target="_blank" rel="noopener" title="Instagram öffnen" aria-label="Instagram öffnen">${icon('insta', 17)}</a>`
+                : `<a class="round dark" href="#/social" title="Instagram verknüpfen" aria-label="Instagram verknüpfen">${icon('insta', 17)}</a>`}
+              <button class="round dark" data-a="open-website" title="Website öffnen" aria-label="Website öffnen">${icon('globe', 17)}</button>
+            </div>
           </div>
           <h1 class="display">Hallo Fulya.</h1>
           <p class="lead">${lead.slice(0, -1).join(', ')}${lead.length > 1 ? ' und ' : ''}${lead[lead.length - 1]}.</p>
-          <div class="chips">
-            <a class="pill" href="#/projects">Projects</a>
-            <a class="pill" href="#/tasks">Tasks</a>
-            <a class="pill" href="#/relations">Relationships</a>
-            <a class="pill" href="#/ci">CI & Brand</a>
-            <a class="pill" href="#/social">Social Media</a>
+          <div class="kpis">
+            <a class="kpi" href="#/projects"><span>Events in Planung</span><b>${active.length}</b></a>
+            <a class="kpi" href="#/tasks"><span>Offene Aufgaben</span><b>${tasks.length}</b></a>
+            <a class="kpi" href="#/income"><span>Tickets verkauft</span><b>${active.reduce((s, e) => s + ticketsSold(e), 0)}${(() => { const cap = active.reduce((s, e) => s + num(e.capacity), 0); return cap ? `<small> / ${cap}</small>` : ''; })()}</b></a>
+            <a class="kpi" href="#/social"><span>Posts in 14 Tagen</span><b>${posts14}</b></a>
           </div>
         </section>
 
