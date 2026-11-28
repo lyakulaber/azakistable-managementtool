@@ -68,7 +68,7 @@
   const safeUrl = (u) => {
     if (!u) return '';
     const s = String(u).trim();
-    if (/^(https?:)?\/\//i.test(s) || /^data:image\//i.test(s)) return s;
+    if (/^(https?:)?\/\//i.test(s) || /^data:image\//i.test(s) || /^assets\/[\w./-]+$/.test(s)) return s;
     if (/^[\w.-]+\.[a-z]{2,}/i.test(s)) return 'https://' + s;
     return '';
   };
@@ -150,7 +150,25 @@
         if (Array.isArray(old) && old.length) s.events = old.map(migrateV1);
       } catch {}
     }
-    return normalizeState(s);
+    return seedBielefeld(normalizeState(s));
+  }
+
+  // Einmalig: recherchierte Locations in Bielefeld (Daten bitte vor Ort prüfen)
+  function seedBielefeld(st) {
+    if (st.seeds.bielefeld1) return st;
+    const src = 'Recherche (Web), bitte Kontakt, Kapazität und Preise direkt anfragen.';
+    const list = [
+      { name: 'Cantine', address: 'Bleichstraße, Bielefeld', notes: 'Umgebaute Turbinenhalle mit Fabrikcharakter, nah am Zentrum, für Veranstaltungen aller Art. ' + src, website: 'https://rausgegangen.de/en/locations/cantine/' },
+      { name: 'Hechelei', address: 'Ravensberger Park, Bielefeld', notes: 'Event- und Kulturzentrum in einem ehemaligen Gebäude der Leinenindustrie. ' + src, website: 'https://rausgegangen.de/en/locations/hechelei/' },
+      { name: 'Café Gemach Manhattan (Kunsthalle Bielefeld)', address: 'Kunsthalle Bielefeld', notes: 'Café in der Kunsthalle, Di–So 9–18 Uhr. Für Events außerhalb der Öffnungszeiten anfragen. ' + src, website: 'https://kunsthalle-bielefeld.de/en/?p=2595' },
+      { name: 'Faces Bar', address: 'Bielefeld', notes: 'Sechs Räume, u. a. für Dinner-Events und Private Dining. ' + src, website: 'https://www.eventlocations.com/de/venues/faces-bar-bielefeld' },
+      { name: 'Restaurant Sparrenburg', address: 'Sparrenburg, Bielefeld', notes: 'Restaurant an der Sparrenburg, als Eventlocation gelistet. ' + src, website: 'https://eventlocations.com/en/venues/restaurant-sparrenburg' },
+      { name: 'Habichtshöhe Restaurant & Events', address: 'Bielefeld', notes: 'Restaurant mit Event-Angebot. ' + src, website: 'https://concerts.consequence.net/venues/habichtshohe-restaurant-events' },
+    ];
+    const have = new Set(st.locations.map((l) => l.name.toLowerCase()));
+    list.forEach((l) => { if (!have.has(l.name.toLowerCase())) st.locations.push({ id: uid(), capacity: '', priceInfo: '', contact: '', phone: '', email: '', instagram: '', status: 'In Prüfung', image: '', ...l }); });
+    st.seeds.bielefeld1 = true;
+    return st;
   }
   let saveTimer;
   function save() {
@@ -200,6 +218,7 @@
       tasks: Array.isArray(s.tasks) ? s.tasks : [],
       invoices: Array.isArray(s.invoices) ? s.invoices : [],
       income: Array.isArray(s.income) ? s.income : [],
+      seeds: s.seeds || {},
     };
   }
 
@@ -254,6 +273,10 @@
   const guestsYes = (e) => e.guests.filter((g) => g.rsvp === 'zugesagt').reduce((s, g) => s + (num(g.count) || 1), 0);
   const expectedGuests = (e) => num(e.participants) || guestsYes(e);
   const locationName = (e) => locById(e.locationId)?.name || e.locationNote || '';
+  // Bilder aus dem Figma-Moodboard „Community Event Vibe“ – füllen leere Bildflächen
+  const BRAND_IMAGES = Array.from({ length: 12 }, (_, i) => `assets/brand/vibe-${String(i + 1).padStart(2, '0')}.jpg`);
+  const pickImage = (key) => { let h = 0; for (const c of String(key)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return BRAND_IMAGES[h % BRAND_IMAGES.length]; };
+  const coverFor = (e) => e.mood[0]?.src || (/community/i.test(e.title) ? BRAND_IMAGES[0] : pickImage(e.id));
   const taskStatus = (k) => k.done ? 'done' : (k.status === 'doing' ? 'doing' : 'todo');
   const setTaskStatus = (k, st) => { k.status = st; k.done = st === 'done'; };
   // Alle Aufgaben: aus Projekten + allgemeine (ohne Projekt)
@@ -272,7 +295,7 @@
   // ====================================================================
   // Router
   // ====================================================================
-  const ui = { eventTab: 'overview', lastEvent: null, eventFilter: 'aktiv', eventSearch: '', stammTab: 'locations', partnerCat: 'alle', stammSearch: '', socialView: 'liste' };
+  const ui = { eventTab: 'overview', lastEvent: null, eventFilter: 'aktiv', eventSearch: '', stammTab: 'locations', partnerCat: 'alle', stammSearch: '', socialView: 'liste', stammView: (() => { try { return localStorage.getItem('azakistable.stammView') || 'cards'; } catch { return 'cards'; } })() };
 
   function route() {
     const [page, id] = location.hash.replace(/^#\/?/, '').split('/');
@@ -439,11 +462,11 @@
             <a class="pill" href="#/social">Social Media</a>
           </div>
           <div class="hero-bottom">
-            ${after ? `<a class="mini" href="#/event/${after.id}" style="${bg(after.mood[0]?.src)}">
+            ${after ? `<a class="mini" href="#/event/${after.id}" style="${bg(coverFor(after))}">
                 <span class="pill">Danach</span>
                 <span class="mini-foot"><span><strong>${esc(after.title)}</strong><br>${fmtShort(after.date)}${after.start ? ' · ' + esc(after.start) : ''}</span><span class="round sm">↗</span></span>
               </a>`
-              : `<button class="mini" data-a="new-event">
+              : `<button class="mini" data-a="new-event" style="background-image:url('assets/brand/vibe-05.jpg')">
                 <span class="pill">Idee?</span>
                 <span class="mini-foot"><span><strong>Nächstes Event planen</strong></span><span class="round sm">+</span></span>
               </button>`}
@@ -451,7 +474,7 @@
           </div>
         </section>
 
-        ${next ? `<a class="tile photo" href="#/event/${next.id}" style="${bg(next.mood[0]?.src)}">
+        ${next ? `<a class="tile photo" href="#/event/${next.id}" style="${bg(coverFor(next))}">
             <div class="photo-top"><span class="glass">Nächstes Event.</span><span class="glass round-glass">↗</span></div>
             <div class="photo-bottom">
               <div class="photo-info">
@@ -537,7 +560,7 @@
       </div>
       <div class="event-grid">
         ${list.map((e) => {
-          const cover = e.mood[0]?.src;
+          const cover = coverFor(e);
           const total = e.tasks.length, done = total - openTasks(e);
           const days = e.date ? daysUntil(e.date) : null;
           return `<a class="card event-card" href="#/event/${e.id}">
@@ -958,7 +981,7 @@
       content = `<div class="entity-grid">${list.map((l) => {
         const used = state.events.filter((e) => e.locationId === l.id);
         return `<div class="card entity" data-a="edit-location" data-id="${l.id}" tabindex="0">
-          ${l.image ? `<div class="card-img" style="background-image:url('${esc(safeUrl(l.image))}')"></div>` : ''}
+          <div class="card-img" style="background-image:url('${esc(safeUrl(l.image) || pickImage(l.id))}')"></div>
           <div class="top"><h3 class="card-title">${esc(l.name)}</h3>${badge(l.status, LOC_STATUS_CLS[l.status])}</div>
           <div class="card-sub">${used.length ? 'Genutzt für: ' + used.map((e) => esc(e.title)).join(', ') : 'Location'}</div>
           <ul class="icon-list">
@@ -991,15 +1014,48 @@
           </div>`;
         }).join('')}<button class="add-card" style="min-height:160px" data-a="new-partner">+ Partner hinzufügen</button></div>`;
     }
+    // Tabellarische Ansicht
+    if (ui.stammView === 'table') {
+      if (isLoc) {
+        const list = state.locations.filter(match).sort((a, b) => a.name.localeCompare(b.name));
+        content = `<section class="tile">${list.length ? `<div class="table-wrap"><table class="rows">
+          <thead><tr><th>Name</th><th>Status</th><th>Adresse</th><th class="num">Kapazität</th><th>Preis</th><th>Kontakt</th><th>Genutzt für</th></tr></thead>
+          <tbody>${list.map((l) => `<tr data-a="edit-location" data-id="${l.id}">
+            <td><strong>${esc(l.name)}</strong></td><td>${badge(l.status, LOC_STATUS_CLS[l.status])}</td>
+            <td>${esc(l.address) || '<span class="muted">–</span>'}</td><td class="num">${esc(l.capacity) || '–'}</td>
+            <td>${esc(l.priceInfo) || '<span class="muted">–</span>'}</td>
+            <td>${esc([l.contact, l.phone, l.email].filter(Boolean).join(' · ')) || '<span class="muted">–</span>'}</td>
+            <td>${state.events.filter((e) => e.locationId === l.id).map((e) => esc(e.title)).join(', ') || '<span class="muted">–</span>'}</td></tr>`).join('')}</tbody></table></div>`
+          : '<div class="empty">Keine Locations gefunden.</div>'}</section>`;
+      } else {
+        const list = state.partners.filter((p) => (ui.partnerCat === 'alle' || p.category === ui.partnerCat) && match(p)).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+        const cats = [...new Set(state.partners.map((p) => p.category))];
+        content = `<div class="toolbar"><div class="segmented">${['alle', ...PARTNER_CATS.filter((c) => cats.includes(c))].map((c) => `<button data-a="partner-cat" data-c="${esc(c)}" class="${ui.partnerCat === c ? 'active' : ''}">${c === 'alle' ? 'Alle' : esc(c)}</button>`).join('')}</div></div>
+          <section class="tile">${list.length ? `<div class="table-wrap"><table class="rows">
+          <thead><tr><th>Unternehmen</th><th>Kategorie</th><th>Bewertung</th><th>Ansprechpartner:in</th><th>Telefon</th><th>E-Mail</th><th>Preise</th></tr></thead>
+          <tbody>${list.map((p) => `<tr data-a="edit-partner" data-id="${p.id}">
+            <td><strong>${esc(p.name)}</strong></td><td>${badge(p.category, 'rose')}</td>
+            <td class="stars">${num(p.rating) ? '★'.repeat(num(p.rating)) : '<span class="muted">–</span>'}</td>
+            <td>${esc(p.contact) || '<span class="muted">–</span>'}</td><td>${esc(p.phone) || '<span class="muted">–</span>'}</td>
+            <td>${esc(p.email) || '<span class="muted">–</span>'}</td><td>${esc(p.priceInfo) || '<span class="muted">–</span>'}</td></tr>`).join('')}</tbody></table></div>`
+          : '<div class="empty">Keine Partner gefunden.</div>'}</section>`;
+      }
+    }
     app.innerHTML = `
       <div class="page-head">
-        <div><h1>Relationship Management</h1><p>Locations und Unternehmen, mit denen du planst.</p></div>
+        <div><h1>Relationship Management</h1></div>
         <div class="actions"><button class="btn primary" data-a="${isLoc ? 'new-location' : 'new-partner'}">+ ${isLoc ? 'Location' : 'Partner'}</button></div>
       </div>
       <div class="toolbar"><input type="search" id="stammSearch" placeholder="Suchen…" value="${esc(ui.stammSearch)}"></div>
-      <div class="tabs" style="margin-top:0">
-        <button data-a="stamm-tab" data-tab="locations" class="${isLoc ? 'active' : ''}">Locations · ${state.locations.length}</button>
-        <button data-a="stamm-tab" data-tab="partners" class="${!isLoc ? 'active' : ''}">Partner & Dienstleister · ${state.partners.length}</button>
+      <div class="tabs-row">
+        <div class="tabs" style="margin:0">
+          <button data-a="stamm-tab" data-tab="locations" class="${isLoc ? 'active' : ''}">Locations · ${state.locations.length}</button>
+          <button data-a="stamm-tab" data-tab="partners" class="${!isLoc ? 'active' : ''}">Partner & Dienstleister · ${state.partners.length}</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Ansicht">
+          <button data-a="stamm-view" data-v="cards" class="${ui.stammView !== 'table' ? 'active' : ''}" title="Kachel-Ansicht">Cards</button>
+          <button data-a="stamm-view" data-v="table" class="${ui.stammView === 'table' ? 'active' : ''}" title="Tabellen-Ansicht">Tabelle</button>
+        </div>
       </div>
       ${content}`;
     const s = $('#stammSearch');
@@ -1013,83 +1069,74 @@
   // CI & Brand
   // ====================================================================
   function renderCI() {
-    const b = state.brand;
-    const area = (key, label, ph, rows = 3) => `<label class="field">${label}<textarea data-bind="${key}" rows="${rows}" placeholder="${esc(ph)}">${esc(b[key])}</textarea></label>`;
+    // Brand Manual – nur zum Ansehen, Inhalte aus der Figma-Datei „AZAKÏ'S TABLE“
+    const values = [
+      ['Community', 'I think ahead, identify emerging possibilities, and design with a clear view of future needs.'],
+      ['Creativity', 'I create solutions that include subtle, unexpected details that elevate the user experience beyond the standard.'],
+      ['Inspiring', 'I maintain a refined, modern aesthetic with a focus on clarity, elegance, and visual consistency.'],
+      ['Uplifting', 'I adapt quickly, work across different styles and formats, and deliver effective results in varied contexts.'],
+    ];
+    const personality = ['Authentic', 'Reliable', 'Innovative', 'Spirited'];
+    const colors = [
+      ['Background', '#FFFDF3', 'Hintergrund, Flächen'],
+      ['Off black', '#2B2B2B', 'Text, Buttons, Logo'],
+      ['App Grau', '#F3F3F1', 'Hintergrund im Management-Tool'],
+      ['Sidebar', '#141414', 'Navigation'],
+    ];
     app.innerHTML = `
-      <div class="page-head">
-        <div><h1>CI & Brand</h1><p>Alles, was Azakï's Table ausmacht – an einem Ort. Wird automatisch gespeichert.</p></div>
+      <div class="page-head"><div><h1>CI & Brand</h1></div>
+        <div class="actions"><a class="btn" href="assets/logo.png" download="azakis-table-logo.png">Logo herunterladen</a></div>
       </div>
-      <div class="grid main-side">
-        <div class="stack">
-          <section class="card stack">
-            <h2>Markenkern</h2>
-            ${area('claim', 'Claim / Kurzbeschreibung', 'Ein Satz, der beschreibt, wer ihr seid', 2)}
-            ${area('story', 'Über uns / Story', 'Die längere Beschreibung', 5)}
-            ${area('vision', 'Vision', 'Wo soll Azakï\'s Table hin?')}
-            ${area('mission', 'Mission', 'Was tut ihr jeden Tag dafür?')}
-          </section>
-          <section class="card stack">
-            <h2>Positionierung</h2>
-            ${area('usp', 'USP – was macht uns einzigartig?', 'z. B. Community statt Café, kuratierte Partner, …', 4)}
-            ${area('audience', 'Zielgruppe', 'Wen sprechen wir an?')}
-            ${area('values', 'Werte', 'z. B. clean, ehrlich, gemeinschaftlich')}
-          </section>
-          <section class="card stack">
-            <h2>Sprache & Tonalität</h2>
-            ${area('tone', 'Tonalität', 'Wie klingen wir? Du/Sie, Sprache, Emojis …')}
-            <div class="grid cols-2">${area('dos', 'Do’s', 'Was passt zu uns', 4)}${area('donts', 'Don’ts', 'Was passt nicht', 4)}</div>
-            ${area('hashtags', 'Standard-Hashtags', '#azakistable …', 2)}
-          </section>
-        </div>
-        <div class="stack">
-          <section class="card">
-            <h2>Logo</h2>
-            <div class="ci-logo"><img src="assets/logo.png" alt="Azakï's Table Logo"></div>
-            <div class="add-row"><a class="btn sm" href="assets/logo.png" download="azakis-table-logo.png">Logo herunterladen</a></div>
-          </section>
-          <section class="card">
-            <div class="card-head"><h2>Farben</h2><button class="btn sm" data-a="add-color">+ Farbe</button></div>
-            <div class="swatches">${b.colors.map((c) => `
-              <div class="swatch" data-cid="${c.id}">
-                <div class="chip" style="background:${esc(c.hex)}"><input type="color" data-c="hex" value="${esc(/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : '#000000')}" aria-label="Farbe wählen"></div>
-                <div class="info">
-                  <div class="row"><input data-c="name" value="${esc(c.name)}" aria-label="Name"><button class="x" data-a="del-color" data-id="${c.id}" title="Entfernen">✕</button></div>
-                  <input class="hex" data-c="hexText" value="${esc(c.hex.toUpperCase())}" aria-label="Hex-Code">
-                  <input data-c="usage" value="${esc(c.usage || '')}" placeholder="Verwendung" aria-label="Verwendung" style="font-size:.78rem;color:var(--muted)">
-                </div>
-              </div>`).join('')}</div>
-          </section>
-          <section class="card">
-            <div class="card-head"><h2>Schriften</h2><button class="btn sm" data-a="add-font">+ Schrift</button></div>
-            <ul class="list">${b.fonts.map((f) => `<li data-fid="${f.id}"><div class="grow stack" style="gap:.2rem">
-              <input data-fn="name" value="${esc(f.name)}" aria-label="Schriftname" style="font-weight:600">
-              <input data-fn="usage" value="${esc(f.usage)}" placeholder="Wofür?" aria-label="Verwendung" class="small"></div>
-              <button class="x" data-a="del-font" data-id="${f.id}" title="Entfernen">✕</button></li>`).join('')}</ul>
-            <p class="font-sample" style="margin:.75rem 0 0">Aa Bb Cc – Inter</p>
-          </section>
-          <section class="card">
-            <h2>Weitere Notizen</h2>
-            <textarea data-bind="notes" rows="5" placeholder="Bildsprache, Fotostil, Verpackung, Partner-Richtlinien …">${esc(b.notes)}</textarea>
-          </section>
-        </div>
+      <div class="brand">
+        <section class="tile b-intro cream">
+          <img class="b-logo" src="assets/logo.png" alt="Azakï's Table">
+          <p class="b-garamond b-lead">Azakï community goods bringing together tasteful foods and drinks and the creative community.</p>
+          <p class="b-garamond">Serving specialty coffee, matcha, and a selection of healthy snacks, Azakï offers a place to work, meet, and connect. The space is designed for creative and anyone interested in exchanging ideas, building relationships, and becoming part of a local community.</p>
+        </section>
+
+        <section class="tile b-slogan dark">
+          <span class="b-label">Slogan</span>
+          <div class="b-slogan-text">FOR THE PEOPLE.</div>
+        </section>
+
+        <section class="tile b-colors">
+          <span class="b-label">Farben</span>
+          <div class="b-swatches">${colors.map(([n, hex, use]) => `
+            <div class="b-swatch"><div class="chip" style="background:${hex}"></div>
+              <div><strong>${n}</strong><div class="small muted">${hex} · ${use}</div></div></div>`).join('')}</div>
+        </section>
+
+        <section class="tile b-type">
+          <span class="b-label">Typografie</span>
+          <div class="b-font"><div class="b-sample hand">Aa</div><div><strong>The Rose Atelier</strong><div class="small muted">Logo, Headlines, Schlagworte</div></div></div>
+          <div class="b-font"><div class="b-sample garamond">Aa</div><div><strong>Apple Garamond Light</strong><div class="small muted">Fließtext, Statements</div></div></div>
+          <div class="b-font"><div class="b-sample sans">Aa</div><div><strong>Waka Sans</strong><div class="small muted">Interface, Social Captions</div></div></div>
+        </section>
+
+        <section class="tile b-mood">
+          <div class="b-mood-head"><span class="b-label">My vibe</span><h2 class="b-hand-title">Community Event Vibe</h2><span></span></div>
+          <div class="b-grid">${BRAND_IMAGES.map((src, i) => `<img src="${src}" alt="Community Event Vibe ${i + 1}" loading="lazy" data-a="zoom">`).join('')}</div>
+        </section>
+
+        <section class="tile b-statement">
+          <span class="b-label">Vision, Mission, Purpose Statement</span>
+          <p class="b-garamond b-big">My Vision is to open up a space for clean and tasty food to grab.</p>
+        </section>
+        <section class="tile b-statement">
+          <span class="b-label">Purpose & Affirmation</span>
+          <p class="b-garamond b-big">My purpose is to inspire and uplift through good and healthy food and environment.</p>
+        </section>
+
+        <section class="tile b-values">
+          <span class="b-label">Core values</span>
+          ${values.map(([w, t]) => `<div class="b-value"><div class="b-hand">${w}</div><p class="b-garamond">${t}</p></div>`).join('')}
+        </section>
+
+        <section class="tile b-personality cream">
+          <span class="b-label">Brand Personality</span>
+          <div class="b-personality-list">${personality.map((w) => `<div class="b-hand">${w}</div>`).join('')}</div>
+        </section>
       </div>`;
-    bind(app, b);
-    $$('.swatch', app).forEach((sw) => {
-      const c = b.colors.find((x) => x.id === sw.dataset.cid);
-      const chip = $('.chip', sw), hexText = $('[data-c=hexText]', sw), picker = $('[data-c=hex]', sw);
-      picker.addEventListener('input', () => { c.hex = picker.value.toUpperCase(); chip.style.background = c.hex; hexText.value = c.hex; save(); });
-      hexText.addEventListener('change', () => {
-        let v = hexText.value.trim(); if (!v.startsWith('#')) v = '#' + v;
-        if (/^#[0-9a-f]{6}$/i.test(v)) { c.hex = v.toUpperCase(); chip.style.background = c.hex; picker.value = c.hex; hexText.value = c.hex; save(); }
-        else { hexText.value = c.hex; toast('Bitte Hex-Code wie #FFFDF3 eingeben'); }
-      });
-      $('[data-c=name]', sw).addEventListener('input', (ev) => { c.name = ev.target.value; save(); });
-      $('[data-c=usage]', sw).addEventListener('input', (ev) => { c.usage = ev.target.value; save(); });
-    });
-    $$('[data-fid]', app).forEach((li) => {
-      const f = b.fonts.find((x) => x.id === li.dataset.fid);
-      $$('[data-fn]', li).forEach((inp) => inp.addEventListener('input', () => { f[inp.dataset.fn] = inp.value; save(); }));
-    });
   }
 
   // ====================================================================
@@ -1608,6 +1655,7 @@
     'new-partner': () => editPartner(null),
     'edit-partner': (d) => editPartner(d.id),
     'stamm-tab': (d) => { ui.stammTab = d.tab; ui.stammSearch = ''; if (location.hash !== '#/relations') location.hash = '#/relations'; else renderStammdaten(); },
+    'stamm-view': (d) => { ui.stammView = d.v; try { localStorage.setItem('azakistable.stammView', d.v); } catch {} renderStammdaten(); },
     'partner-cat': (d) => { ui.partnerCat = d.c; renderStammdaten(); },
     'add-color': () => { state.brand.colors.push({ id: uid(), name: 'Neue Farbe', hex: '#CCCCCC', usage: '' }); save(); renderCI(); },
     'del-color': (d) => { state.brand.colors = state.brand.colors.filter((x) => x.id !== d.id); save(); renderCI(); },
@@ -1673,5 +1721,81 @@
   // ====================================================================
   // Start
   // ====================================================================
+  // ====================================================================
+  // Eigenes weißes Dropdown-Menü statt System-Menü (für alle <select>)
+  // ====================================================================
+  const dd = { menu: null, select: null, active: -1 };
+  function closeDropdown() {
+    if (dd.menu) dd.menu.remove();
+    if (dd.select) dd.select.classList.remove('dd-open');
+    dd.menu = null; dd.select = null; dd.active = -1;
+  }
+  function chooseDropdown(i) {
+    const sel = dd.select; if (!sel) return;
+    const opt = sel.options[i]; if (!opt || opt.disabled) return;
+    if (sel.selectedIndex !== i) {
+      sel.selectedIndex = i;
+      sel.dispatchEvent(new Event('input', { bubbles: true }));
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    closeDropdown(); sel.focus();
+  }
+  function markActive(i) {
+    if (!dd.menu) return;
+    const items = $$('.dd-item', dd.menu);
+    items.forEach((el) => el.classList.toggle('active', Number(el.dataset.i) === i));
+    dd.active = i;
+    const el = items.find((x) => Number(x.dataset.i) === i); if (el) el.scrollIntoView({ block: 'nearest' });
+  }
+  function openDropdown(sel) {
+    closeDropdown();
+    const host = sel.closest('dialog[open]') || document.body;
+    const menu = document.createElement('div');
+    menu.className = 'dd-menu'; menu.setAttribute('role', 'listbox');
+    menu.innerHTML = [...sel.options].map((o, i) => o.hidden ? '' : `<div class="dd-item ${o.selected ? 'selected' : ''} ${o.disabled ? 'disabled' : ''}" role="option" aria-selected="${o.selected}" data-i="${i}">
+      <span>${esc(o.textContent)}</span>${o.selected ? icon('check', 14).replace(ICONS.check, '<path d="M5 12.5l4.5 4.5L19 7.5"/>') : ''}</div>`).join('');
+    host.appendChild(menu);
+    const r = sel.getBoundingClientRect();
+    const w = Math.max(r.width, 200);
+    menu.style.minWidth = w + 'px';
+    const mh = Math.min(menu.scrollHeight, 320);
+    const below = window.innerHeight - r.bottom - 8;
+    const top = below >= mh || below >= r.top ? r.bottom + 6 : Math.max(8, r.top - mh - 6);
+    menu.style.top = top + 'px';
+    menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+    menu.addEventListener('mousedown', (ev) => ev.preventDefault());
+    menu.addEventListener('click', (ev) => { const it = ev.target.closest('.dd-item'); if (it && !it.classList.contains('disabled')) chooseDropdown(Number(it.dataset.i)); });
+    menu.addEventListener('mousemove', (ev) => { const it = ev.target.closest('.dd-item'); if (it) markActive(Number(it.dataset.i)); });
+    dd.menu = menu; dd.select = sel; sel.classList.add('dd-open');
+    markActive(sel.selectedIndex);
+  }
+  const isTouch = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  document.addEventListener('mousedown', (ev) => {
+    const sel = ev.target.closest('select');
+    if (sel && !sel.disabled && !isTouch()) {
+      ev.preventDefault(); sel.focus();
+      if (dd.select === sel) closeDropdown(); else openDropdown(sel);
+      return;
+    }
+    if (dd.menu && !dd.menu.contains(ev.target)) closeDropdown();
+  }, true);
+  document.addEventListener('keydown', (ev) => {
+    const sel = ev.target.closest?.('select');
+    if (dd.menu) {
+      const opts = [...dd.select.options].map((o, i) => (!o.hidden && !o.disabled ? i : -1)).filter((i) => i >= 0);
+      const pos = opts.indexOf(dd.active);
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); markActive(opts[Math.min(opts.length - 1, pos + 1)]); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); markActive(opts[Math.max(0, pos - 1)]); }
+      else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); chooseDropdown(dd.active); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); const s = dd.select; closeDropdown(); s.focus(); }
+      else if (ev.key === 'Tab') closeDropdown();
+      return;
+    }
+    if (sel && !isTouch() && ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(ev.key)) { ev.preventDefault(); openDropdown(sel); }
+  }, true);
+  window.addEventListener('resize', closeDropdown);
+  document.addEventListener('scroll', (ev) => { if (dd.menu && !dd.menu.contains(ev.target)) closeDropdown(); }, true);
+  window.addEventListener('hashchange', closeDropdown);
+
   loadState().then((s) => { state = s; save(); route(); });
 })();
