@@ -638,10 +638,6 @@
   // ====================================================================
   // Event bearbeiten
   // ====================================================================
-  const modeToggle = () => `<div class="segmented" role="group" aria-label="Modus">
-    <button data-a="event-mode" data-m="read" class="${ui.eventMode !== 'edit' ? 'active' : ''}">Ansehen</button>
-    <button data-a="event-mode" data-m="edit" class="${ui.eventMode === 'edit' ? 'active' : ''}">Bearbeiten</button></div>`;
-
   // Lesemodus: aufgeräumte Übersicht eines Events, ohne Eingabefelder
   function renderEventRead(e) {
     const t = today();
@@ -659,8 +655,8 @@
       <a class="back" href="#/projects">← Projects</a>
       <div class="page-head">
         <div><h1>${esc(e.title)}</h1></div>
-        <div class="actions">${modeToggle()}
-          <button class="btn" data-a="dup-event" data-id="${e.id}">Duplizieren</button>
+        <div class="actions">
+          <button class="btn primary" data-a="event-mode" data-m="edit">Bearbeiten</button>
         </div>
       </div>
       <div class="read">
@@ -757,10 +753,10 @@
           <p>${e.date ? fmtLong(e.date) : 'Datum offen'}${locationName(e) ? ' · ' + esc(locationName(e)) : ''}</p>
         </div>
         <div class="actions">
-          ${modeToggle()}
           <select id="evStatus" style="width:auto" aria-label="Status">${opts(EVENT_STATUS, e.status)}</select>
-          <button class="btn" data-a="dup-event" data-id="${e.id}">Duplizieren</button>
           <button class="btn danger" data-a="del-event" data-id="${e.id}">Löschen</button>
+          <button class="btn" data-a="dup-event" data-id="${e.id}">Duplizieren</button>
+          <button class="btn primary" data-a="save-event">Speichern</button>
         </div>
       </div>
       <div class="tabs">${tabs.map(([k, l]) => `<button data-a="event-tab" data-tab="${k}" class="${ui.eventTab === k ? 'active' : ''}">${l}</button>`).join('')}</div>
@@ -1937,7 +1933,11 @@
     'new-partner': () => editPartner(null),
     'edit-partner': (d) => editPartner(d.id),
     'stamm-tab': (d) => { ui.stammTab = d.tab; ui.stammSearch = ''; if (location.hash !== '#/relations') location.hash = '#/relations'; else renderStammdaten(); },
-    'event-mode': (d) => { ui.eventMode = d.m; route(); },
+    'event-mode': (d) => { ui.eventMode = d.m; route(); window.scrollTo(0, 0); },
+    'save-event': () => {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // offene Eingabe übernehmen
+      save(); ui.eventMode = 'read'; route(); window.scrollTo(0, 0); toast('Gespeichert');
+    },
     'new-newsletter': () => editNewsletter(null),
     'edit-newsletter': (d) => editNewsletter(d.id),
     'open-website': () => { document.body.classList.remove('menu-open'); openWebsite(); },
