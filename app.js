@@ -2403,7 +2403,7 @@ ${blocks}
           ${iconRow('people', esc(n.audience))}
           ${iconRow('tag', ev ? esc(ev.title) : '')}
         </ul>
-        <div class="pillbar"><span class="ic plain">${icon('mail')}</span><span class="grow small">${esc(n.cta) || 'Kein Button'}</span><span class="pill-btn">Öffnen</span></div>
+        <div class="card-foot"><span class="pill-btn">Öffnen</span></div>
       </div>`;
     };
     app.innerHTML = `
