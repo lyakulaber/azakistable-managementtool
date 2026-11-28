@@ -291,7 +291,7 @@
   // Bilder aus dem Figma-Moodboard „Community Event Vibe“ – füllen leere Bildflächen
   const BRAND_IMAGES = Array.from({ length: 12 }, (_, i) => `assets/brand/vibe-${String(i + 1).padStart(2, '0')}.jpg`);
   const pickImage = (key) => { let h = 0; for (const c of String(key)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return BRAND_IMAGES[h % BRAND_IMAGES.length]; };
-  const coverFor = (e) => e.mood[0]?.src || (/community/i.test(e.title) ? BRAND_IMAGES[0] : pickImage(e.id));
+  const coverFor = (e) => e.mood[0]?.src || (/community|flower/i.test(e.title) ? BRAND_IMAGES[0] : pickImage(e.id));
   const taskStatus = (k) => k.done ? 'done' : (k.status === 'doing' ? 'doing' : 'todo');
   const setTaskStatus = (k, st) => { k.status = st; k.done = st === 'done'; };
   // Alle Aufgaben: aus Projekten + allgemeine (ohne Projekt)
