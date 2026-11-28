@@ -47,6 +47,24 @@
     return `<option value="${esc(v)}" ${String(v) === String(sel ?? '') ? 'selected' : ''}>${esc(l)}</option>`;
   }).join('');
   const badge = (text, cls = '') => `<span class="badge ${cls}">${esc(text)}</span>`;
+  // Kleine Linien-Icons (statt Emojis)
+  const ICONS = {
+    cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.2.3 3.6 1.8 4 4.5"/>',
+    euro: '<path d="M17 5.5A7 7 0 1 0 17 18.5"/><path d="M4 10h9M4 14h9"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/>',
+    phone: '<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+    insta: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+    tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    check: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3.6-3.6a4 4 0 0 0-5.7-5.7L12 6.3"/><path d="M14 10a4 4 0 0 0-5.7 0l-3.6 3.6a4 4 0 0 0 5.7 5.7l1.6-1.6"/>',
+  };
+  const icon = (name, size = 16) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  const iconRow = (name, html) => html ? `<li><span class="ic">${icon(name)}</span><span class="ellipsis">${html}</span></li>` : '';
   const safeUrl = (u) => {
     if (!u) return '';
     const s = String(u).trim();
@@ -300,7 +318,8 @@
   // Modal-Formular
   // ====================================================================
   const modal = $('#modal');
-  function openForm({ title, fields, values = {}, onSave, onDelete, saveLabel = 'Speichern' }) {
+  function openForm({ title, fields, values = {}, onSave, onDelete, saveLabel = 'Speichern', drawer = false }) {
+    modal.classList.toggle('drawer', drawer);
     const v = { ...values };
     const field = (f) => {
       const val = v[f.name] ?? '';
@@ -318,7 +337,7 @@
     };
     modal.innerHTML = `
       <form class="modal-form" method="dialog">
-        <h2>${esc(title)}</h2>
+        <div class="modal-head"><h2>${esc(title)}</h2><button type="button" class="round sm" data-m="close" aria-label="Schließen">✕</button></div>
         <div class="form-grid">${fields.map(field).join('')}</div>
         <div class="actions">
           ${onDelete ? '<button type="button" class="btn danger left" data-m="delete">Löschen</button>' : ''}
@@ -347,6 +366,7 @@
       $('[data-preview]', b.closest('.img-pick')).style.backgroundImage = '';
     }));
     $('[data-m=cancel]', form).addEventListener('click', () => modal.close());
+    $('[data-m=close]', form).addEventListener('click', () => modal.close());
     const del = $('[data-m=delete]', form);
     if (del) del.addEventListener('click', () => { if (confirm('Wirklich löschen?')) { modal.close(); onDelete(); } });
     form.addEventListener('submit', (ev) => {
@@ -521,12 +541,20 @@
           const total = e.tasks.length, done = total - openTasks(e);
           const days = e.date ? daysUntil(e.date) : null;
           return `<a class="card event-card" href="#/event/${e.id}">
-            <div class="cover ${cover ? '' : 'empty'}" style="${cover ? `background-image:url('${esc(safeUrl(cover))}')` : ''}">${cover ? '' : esc(e.type)}</div>
+            <div class="cover ${cover ? '' : 'empty'}" style="${cover ? `background-image:url('${esc(safeUrl(cover))}')` : ''}"></div>
             <div class="body">
-              <div style="display:flex;gap:.4rem;flex-wrap:wrap">${badge(e.status, EVENT_STATUS_CLS[e.status])}${days !== null && days >= 0 && isActive(e) ? badge(days === 0 ? 'heute' : 'in ' + days + ' Tagen') : ''}</div>
-              <h3>${esc(e.title)}</h3>
-              <div class="meta"><span>${e.date ? fmtLong(e.date) : 'Datum offen'}</span>${locationName(e) ? `<span>${esc(locationName(e))}</span>` : ''}${expectedGuests(e) ? `<span>${expectedGuests(e)} Gäste</span>` : ''}</div>
-              <div class="foot">${total ? `<div class="progress"><div style="width:${(done / total) * 100}%"></div></div><span class="small muted">${done}/${total}</span>` : '<span class="small muted">Keine Aufgaben</span>'}</div>
+              <h3 class="card-title">${esc(e.title)}</h3>
+              <div class="card-sub">${esc(e.type)} · ${esc(e.status)}${days !== null && days >= 0 && isActive(e) ? ' · ' + (days === 0 ? 'heute' : 'in ' + days + ' Tagen') : ''}</div>
+              <ul class="icon-list">
+                ${iconRow('cal', e.date ? fmtLong(e.date) + (e.start ? ', ' + esc(e.start) + ' Uhr' : '') : 'Datum offen')}
+                ${iconRow('pin', esc(locationName(e)))}
+                ${iconRow('people', expectedGuests(e) ? `<strong>${expectedGuests(e)}</strong> Gäste${num(e.capacity) ? ' von ' + num(e.capacity) : ''}` : '')}
+              </ul>
+              <div class="pillbar">
+                <span class="ic plain">${icon('check')}</span>
+                <span class="grow small">${total ? `${done} von ${total} Aufgaben` : 'Keine Aufgaben'}</span>
+                <span class="pill-btn">Öffnen</span>
+              </div>
             </div>
           </a>`;
         }).join('')}
@@ -872,7 +900,7 @@
   function editLocation(id, after) {
     const l = id ? locById(id) : null;
     openForm({
-      title: l ? 'Location bearbeiten' : 'Neue Location', fields: LOC_FIELDS, values: l || { status: 'In Prüfung' },
+      title: l ? 'Location bearbeiten' : 'Neue Location', fields: LOC_FIELDS, drawer: true, values: l || { status: 'In Prüfung' },
       onSave: (d) => {
         if (l) Object.assign(l, d); else { const n = { id: uid(), ...d }; state.locations.push(n); after && after(n); }
         save(); route(); toast('Location gespeichert');
@@ -887,7 +915,7 @@
   function editPartner(id) {
     const p = id ? partnerById(id) : null;
     openForm({
-      title: p ? 'Partner bearbeiten' : 'Neuer Partner', fields: PARTNER_FIELDS,
+      title: p ? 'Partner bearbeiten' : 'Neuer Partner', fields: PARTNER_FIELDS, drawer: true,
       values: p || { category: ui.partnerCat !== 'alle' ? ui.partnerCat : 'Catering', rating: '0' },
       onSave: (d) => {
         if (p) Object.assign(p, d); else state.partners.push({ id: uid(), ...d });
@@ -908,6 +936,17 @@
     safeUrl(x.website) && `<div><a href="${esc(safeUrl(x.website))}" target="_blank" rel="noopener" data-stop>Website ↗</a></div>`,
     x.instagram && `<div><a href="${esc(instaUrl(x.instagram))}" target="_blank" rel="noopener" data-stop>${esc(x.instagram.startsWith('@') ? x.instagram : '@' + x.instagram.replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, ''))} ↗</a></div>`,
   ].filter(Boolean).join('');
+  // Untere Leiste wie in der Vorlage: Link (Website/Insta) + schwarzer Pillen-Button
+  const linkBar = (x) => {
+    const web = safeUrl(x.website), insta = x.instagram ? instaUrl(x.instagram) : '';
+    const href = web || insta;
+    const label = web ? web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : insta ? '@' + insta.split('/').pop() : 'Keine Website hinterlegt';
+    return `<div class="pillbar">
+      <span class="ic plain">${icon(web ? 'link' : insta ? 'insta' : 'link')}</span>
+      ${href ? `<a class="grow small ellipsis" href="${esc(href)}" target="_blank" rel="noopener" data-stop>${esc(label)}</a>` : `<span class="grow small muted">${label}</span>`}
+      <span class="pill-btn">Details</span>
+    </div>`;
+  };
 
   function renderStammdaten() {
     const q = ui.stammSearch.trim().toLowerCase();
@@ -920,14 +959,15 @@
         const used = state.events.filter((e) => e.locationId === l.id);
         return `<div class="card entity" data-a="edit-location" data-id="${l.id}" tabindex="0">
           ${l.image ? `<div class="card-img" style="background-image:url('${esc(safeUrl(l.image))}')"></div>` : ''}
-          <div class="top"><h3>${esc(l.name)}</h3>${badge(l.status, LOC_STATUS_CLS[l.status])}</div>
-          <div class="lines">
-            ${l.address ? `<div>${esc(l.address)}</div>` : ''}
-            ${l.capacity ? `<div>bis ${esc(l.capacity)} Personen</div>` : ''}
-            ${l.priceInfo ? `<div>${esc(l.priceInfo)}</div>` : ''}
-            ${contactLines(l)}
-          </div>
-          ${used.length ? `<div class="small muted">Genutzt für: ${used.map((e) => esc(e.title)).join(', ')}</div>` : ''}
+          <div class="top"><h3 class="card-title">${esc(l.name)}</h3>${badge(l.status, LOC_STATUS_CLS[l.status])}</div>
+          <div class="card-sub">${used.length ? 'Genutzt für: ' + used.map((e) => esc(e.title)).join(', ') : 'Location'}</div>
+          <ul class="icon-list">
+            ${iconRow('pin', esc(l.address))}
+            ${iconRow('people', l.capacity ? `bis <strong>${esc(l.capacity)}</strong> Personen` : '')}
+            ${iconRow('euro', esc(l.priceInfo))}
+            ${iconRow('user', esc([l.contact, l.phone].filter(Boolean).join(' · ')))}
+          </ul>
+          ${linkBar(l)}
         </div>`;
       }).join('')}<button class="add-card" style="min-height:160px" data-a="new-location">+ Location hinzufügen</button></div>`;
     } else {
@@ -938,11 +978,16 @@
         <div class="entity-grid">${list.map((p) => {
           const used = state.events.filter((e) => e.costs.some((c) => c.partnerId === p.id));
           return `<div class="card entity" data-a="edit-partner" data-id="${p.id}" tabindex="0">
-            <div class="top"><h3>${esc(p.name)}</h3>${badge(p.category, 'rose')}</div>
-            ${num(p.rating) ? `<div class="stars">${'★'.repeat(num(p.rating))}<span class="muted">${'★'.repeat(5 - num(p.rating))}</span></div>` : ''}
-            <div class="lines">${p.priceInfo ? `<div>${esc(p.priceInfo)}</div>` : ''}${contactLines(p)}</div>
-            ${p.notes ? `<div class="small muted ellipsis">${esc(p.notes)}</div>` : ''}
-            ${used.length ? `<div class="small muted">Gebucht für: ${used.map((e) => esc(e.title)).join(', ')}</div>` : ''}
+            <div class="top"><h3 class="card-title">${esc(p.name)}</h3>${badge(p.category, 'rose')}</div>
+            <div class="card-sub">${used.length ? 'Gebucht für: ' + used.map((e) => esc(e.title)).join(', ') : esc(p.notes) || 'Partner'}</div>
+            <ul class="icon-list">
+              ${iconRow('star', num(p.rating) ? `<span class="stars">${'★'.repeat(num(p.rating))}<span class="muted">${'★'.repeat(5 - num(p.rating))}</span></span>` : '')}
+              ${iconRow('euro', esc(p.priceInfo))}
+              ${iconRow('user', esc(p.contact))}
+              ${iconRow('phone', p.phone ? `<a href="tel:${esc(p.phone)}" data-stop>${esc(p.phone)}</a>` : '')}
+              ${iconRow('mail', p.email ? `<a href="mailto:${esc(p.email)}" data-stop>${esc(p.email)}</a>` : '')}
+            </ul>
+            ${linkBar(p)}
           </div>`;
         }).join('')}<button class="add-card" style="min-height:160px" data-a="new-partner">+ Partner hinzufügen</button></div>`;
     }
