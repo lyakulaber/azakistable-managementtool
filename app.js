@@ -150,7 +150,31 @@
         if (Array.isArray(old) && old.length) s.events = old.map(migrateV1);
       } catch {}
     }
-    return seedFlower(seedBielefeld(normalizeState(s)));
+    return seedPosts(seedFlower(seedBielefeld(normalizeState(s))));
+  }
+
+  // Einmalig: Beispiel-Posts, damit Redaktionsplan & Feed-Vorschau gefüllt sind
+  function seedPosts(st) {
+    if (st.seeds.posts1) return st;
+    st.seeds.posts1 = true;
+    if (st.social.posts.length > 2) return st;
+    const ev = st.events.find((e) => /flower/i.test(e.title));
+    const img = (n) => `assets/brand/vibe-${String(n).padStart(2, '0')}.jpg`;
+    const tags = '#azakistable #communityevent #bielefeld';
+    const note = 'Beispiel-Post – kannst du bearbeiten oder löschen.';
+    [
+      { d: 1, time: '12:00', format: 'Story', status: 'Geplant', image: img(6), caption: 'Countdown: nur noch wenige Plätze frei.' },
+      { d: 2, time: '18:00', format: 'Reel', status: 'Geplant', image: img(1), caption: 'Save the date: Flower & Connect Event\nBlumen binden, Matcha trinken, neue Leute kennenlernen.' },
+      { d: 5, time: '09:00', format: 'Karussell', status: 'Entwurf', image: img(3), caption: 'Behind the scenes: So entsteht unsere lange Tafel.' },
+      { d: 9, time: '18:30', format: 'Post', status: 'Idee', image: img(8), caption: 'Danke an alle, die dabei waren – Community Event Vibe.' },
+      { d: -3, time: '19:00', format: 'Post', status: 'Veröffentlicht', image: img(4), caption: 'Rückblick: unser letzter Community-Abend.' },
+      { d: -8, time: '10:00', format: 'Karussell', status: 'Veröffentlicht', image: img(10), caption: 'Unsere Lieblingsorte für kreative Treffen.' },
+      { d: -14, time: '17:00', format: 'Post', status: 'Veröffentlicht', image: img(2), caption: 'Goodie Bags gepackt.' },
+    ].forEach((p) => st.social.posts.push({
+      id: uid(), date: addDays(today(), p.d), time: p.time, format: p.format, status: p.status, image: p.image,
+      caption: p.caption, hashtags: tags, eventId: p.d >= 0 && ev ? ev.id : '', notes: note,
+    }));
+    return st;
   }
 
   // Einmalig: erstes Event heißt „Flower & Connect Event“
@@ -1358,10 +1382,11 @@
 
   function renderSocial() {
     const s = state.social, t = today();
-    const handle = s.handle.replace(/^@/, '');
+    const handle = s.handle.replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '');
     const upcoming = s.posts.filter((p) => p.status !== 'Veröffentlicht').sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
     const published = s.posts.filter((p) => p.status === 'Veröffentlicht').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const feed = [...s.posts].filter((p) => p.format !== 'Story').sort((a, b) => ((b.date || '9999') + (b.time || '')).localeCompare((a.date || '9999') + (a.time || '')));
+    const stories = upcoming.filter((p) => p.format === 'Story');
     const row = (p) => {
       const ev = eventById(p.eventId);
       return `<li class="post-row" data-a="edit-post" data-id="${p.id}">
@@ -1373,40 +1398,44 @@
 
     app.innerHTML = `
       <div class="page-head">
-        <div><h1>Social Media</h1><p>Instagram-Profil und Redaktionsplan.</p></div>
-        <div class="actions"><button class="btn primary" data-a="new-post">+ Post planen</button></div>
-      </div>
-      <section class="card" style="margin-bottom:1rem">
-        <div class="insta-head">
+        <div class="insta-id">
           <div class="insta-avatar"><img src="assets/logo.png" alt=""></div>
-          <div class="grow" style="flex:1;min-width:200px">
-            <label class="field">Instagram-Account<input id="instaHandle" value="${esc(s.handle)}" placeholder="@azakistable"></label>
+          <div>
+            <h1>Azakï's Table</h1>
+            ${handle
+              ? `<a class="small muted" href="${esc(instaUrl(handle))}" target="_blank" rel="noopener">@${esc(handle)}</a> <button class="link-btn small" data-a="edit-handle">ändern</button>`
+              : `<button class="link-btn small" data-a="edit-handle">Instagram-Account verknüpfen</button>`}
           </div>
-          ${handle ? `<a class="btn" href="${esc(instaUrl(handle))}" target="_blank" rel="noopener">Profil öffnen ↗</a>` : ''}
         </div>
-        <p class="small muted" style="margin:.75rem 0 0">Hinweis: Das automatische Einlesen von Posts oder Statistiken aus Instagram braucht eine Meta-App mit Server – das geht mit GitHub Pages allein nicht. Hier verknüpfst du dein Profil und planst die Inhalte; veröffentlicht wird weiterhin in der Instagram-App.</p>
-      </section>
-      <div class="toolbar">
-        <div class="segmented">${[['liste', 'Redaktionsplan'], ['feed', 'Feed-Vorschau']].map(([k, l]) => `<button data-a="social-view" data-v="${k}" class="${ui.socialView === k ? 'active' : ''}">${l}</button>`).join('')}</div>
-        <span class="small muted">${upcoming.length} geplant · ${published.length} veröffentlicht</span>
+        <div class="actions">
+          ${handle ? `<a class="btn" href="${esc(instaUrl(handle))}" target="_blank" rel="noopener">Profil öffnen ↗</a>` : ''}
+          <button class="btn primary" data-a="new-post">+ Post planen</button>
+        </div>
       </div>
-      ${ui.socialView === 'feed' ? `
-        <section class="card" style="max-width:560px">
-          <div class="card-head"><h2>Feed-Vorschau</h2><span class="small muted">neueste zuerst</span></div>
-          ${feed.length ? `<div class="feed">${feed.map((p) => `<div class="tile" data-a="edit-post" data-id="${p.id}" style="${p.image ? `background-image:url('${esc(safeUrl(p.image))}')` : ''}">
-            ${badge(p.status, POST_STATUS_CLS[p.status])}${p.image ? '' : esc((p.caption || p.format).slice(0, 60))}${p.date ? `<span class="d">${fmtShort(p.date)}</span>` : ''}</div>`).join('')}</div>`
-            : '<div class="empty">Noch keine Posts.</div>'}
-        </section>` : `
-        <div class="grid main-side">
-          <section class="card"><div class="card-head"><h2>Als Nächstes</h2></div>
+      <div class="social-grid">
+        <div class="stack" style="gap:12px">
+          <section class="tile">
+            <div class="tile-head"><h2 class="tile-title">Als Nächstes</h2><span class="pill">${upcoming.length} geplant</span></div>
             ${upcoming.length ? `<ul class="list">${upcoming.map(row).join('')}</ul>` : '<div class="empty">Noch nichts geplant.<br><br><button class="btn primary" data-a="new-post">+ Ersten Post planen</button></div>'}
           </section>
-          <section class="card"><div class="card-head"><h2>Veröffentlicht</h2></div>
-            ${published.length ? `<ul class="list">${published.slice(0, 10).map(row).join('')}</ul>` : '<p class="muted small">Setze einen Post auf „Veröffentlicht“, sobald er online ist.</p>'}
+          <section class="tile">
+            <div class="tile-head"><h2 class="tile-title">Veröffentlicht</h2><span class="pill">${published.length}</span></div>
+            ${published.length ? `<ul class="list">${published.slice(0, 10).map(row).join('')}</ul>` : '<p class="muted small" style="margin:0">Setze einen Post auf „Veröffentlicht“, sobald er online ist.</p>'}
           </section>
-        </div>`}`;
-    const h = $('#instaHandle');
-    h.addEventListener('change', () => { s.handle = h.value.trim(); save(); renderSocial(); });
+          <p class="small muted" style="margin:0 .25rem">Automatisches Einlesen von Posts oder Statistiken aus Instagram braucht eine Meta-App mit Server – hier planst du die Inhalte, veröffentlicht wird in der Instagram-App.</p>
+        </div>
+        <section class="tile phone">
+          <div class="phone-head">
+            <div class="insta-avatar sm"><img src="assets/logo.png" alt=""></div>
+            <div><strong>${handle ? esc(handle) : 'Azakï&#39;s Table'}</strong><div class="small muted">Feed-Vorschau</div></div>
+          </div>
+          ${stories.length ? `<div class="stories">${stories.slice(0, 6).map((p) => `<button class="story" data-a="edit-post" data-id="${p.id}" title="${esc(p.caption || 'Story')}"><span style="${p.image ? `background-image:url('${esc(safeUrl(p.image))}')` : ''}"></span><small>${p.date ? fmtShort(p.date) : 'Story'}</small></button>`).join('')}</div>` : ''}
+          ${feed.length ? `<div class="feed">${feed.map((p) => `<div class="tile-post" data-a="edit-post" data-id="${p.id}" style="${p.image ? `background-image:url('${esc(safeUrl(p.image))}')` : ''}">
+            ${p.status !== 'Veröffentlicht' ? badge(p.status, POST_STATUS_CLS[p.status]) : ''}${p.image ? '' : `<span class="small">${esc((p.caption || p.format).slice(0, 60))}</span>`}
+            ${p.format === 'Reel' ? `<span class="fmt">${icon('cal', 12).replace(ICONS.cal, '<path d="M8 5v14l11-7z"/>')}</span>` : p.format === 'Karussell' ? `<span class="fmt">${icon('cal', 12).replace(ICONS.cal, '<rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>')}</span>` : ''}
+          </div>`).join('')}</div>` : '<div class="empty">Noch keine Posts.</div>'}
+        </section>
+      </div>`;
   }
 
   // ====================================================================
@@ -1940,6 +1969,12 @@
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // offene Eingabe übernehmen
       save(); ui.eventMode = 'read'; route(); window.scrollTo(0, 0); toast('Gespeichert');
     },
+    'edit-handle': () => openForm({
+      title: 'Instagram-Account', saveLabel: 'Speichern',
+      fields: [{ name: 'handle', label: 'Benutzername', full: true, placeholder: '@azakistable' }],
+      values: { handle: state.social.handle },
+      onSave: (d) => { state.social.handle = d.handle.trim(); save(); route(); toast('Instagram gespeichert'); },
+    }),
     'new-newsletter': () => editNewsletter(null),
     'edit-newsletter': (d) => editNewsletter(d.id),
     'open-website': () => { document.body.classList.remove('menu-open'); openWebsite(); },
