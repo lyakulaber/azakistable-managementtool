@@ -1347,3 +1347,10 @@ a.pill:hover, .nb-add-btn:hover { transform: translateY(-1px); }
   .btn:hover, .round:hover, .pill-btn:hover, .event-card:hover, .entity:hover, .ev-card:hover, .kcard:hover, .rr:hover,
   .rc-row:hover, .menu a:hover, .add-card:hover, .kpi:hover, .link-pill:hover, a.pill:hover { transform: none !important; }
 }
+
+/* Relationship-Formular: Bildergalerie oben */
+dialog.drawer .media-field { grid-column: 1 / -1; }
+dialog.drawer .media-stage { aspect-ratio: 16 / 10; border-radius: 18px; }
+dialog.drawer .media-thumb { flex-basis: 56px; height: 56px; }
+.detail-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: -6px; }
+.detail-thumbs img, .detail-thumbs video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; cursor: zoom-in; display: block; background: var(--surface-2); }
