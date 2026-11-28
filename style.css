@@ -1412,3 +1412,6 @@ dialog.drawer .form-grid .full { grid-column: 1 / -1; }
 .stat-row + .toolbar { margin-top: 0; }
 .toolbar + .rc, .toolbar + .tile, .tabs-row + .rr-wrap, .tabs-row + section { margin-top: .2rem; }
 .grid.main-side, .social-grid, .nb, .read, .kanban, .brand { margin-top: .2rem; }
+.rr-nl { grid-template-columns: 56px minmax(200px, 1.5fr) minmax(180px, 1.5fr) minmax(100px, .7fr) minmax(80px, .6fr) minmax(130px, 1fr) auto; }
+.rr-nl .pill-btn { padding: .45rem 1rem; font-size: .78rem; font-weight: 600; }
+.rr-wrap + .section-title { margin-top: 2rem; }
