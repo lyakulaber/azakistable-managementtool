@@ -3,52 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Azakis Table – Event Manager</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
+<title>Azakï's Table – Management</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="#/">Azakis Table <span>Event Manager</span></a>
-  <nav class="tabs" id="nav">
-    <a href="#/" data-route="home">Übersicht</a>
-    <a href="#/events" data-route="events">Events</a>
-    <a href="#/kalender" data-route="kalender">Kalender</a>
-    <a href="#/daten" data-route="daten">Daten</a>
-  </nav>
-  <button class="btn primary" id="newEventBtn">+ Neues Event</button>
-</header>
-
-<main id="app"></main>
-
-<dialog id="eventDialog">
-  <form method="dialog" id="eventForm" class="form">
-    <h2 id="eventDialogTitle">Neues Event</h2>
-    <label class="full">Titel<input name="title" required placeholder="z. B. Supper Club Dezember"></label>
-    <label>Datum<input type="date" name="date" required></label>
-    <label>Typ
-      <select name="type">
-        <option>Dinner</option><option>Supper Club</option><option>Workshop</option>
-        <option>Catering</option><option>Private Feier</option><option>Sonstiges</option>
-      </select>
-    </label>
-    <label>Beginn<input type="time" name="start"></label>
-    <label>Ende<input type="time" name="end"></label>
-    <label class="full">Ort<input name="location" placeholder="Adresse oder Location"></label>
-    <label>Status
-      <select name="status"></select>
-    </label>
-    <label>Max. Gäste<input type="number" min="0" name="capacity"></label>
-    <label>Preis pro Gast (€)<input type="number" min="0" step="0.01" name="price"></label>
-    <label>Budget (€)<input type="number" min="0" step="0.01" name="budget"></label>
-    <label class="full">Notizen / Menü<textarea name="notes" rows="4"></textarea></label>
-    <div class="actions full">
-      <button type="button" class="btn" value="cancel" id="eventCancel">Abbrechen</button>
-      <button type="submit" class="btn primary" value="save">Speichern</button>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="logo" href="#/dashboard"><img src="assets/logo.png" alt="Azakï's Table"></a>
+    <nav class="menu" id="menu">
+      <a href="#/dashboard" data-route="dashboard"><span class="ico">◧</span>Dashboard</a>
+      <a href="#/events" data-route="events"><span class="ico">✦</span>Eventplanung</a>
+      <a href="#/stammdaten" data-route="stammdaten"><span class="ico">▤</span>Stammdaten</a>
+      <a href="#/ci" data-route="ci"><span class="ico">◐</span>CI &amp; Brand</a>
+      <a href="#/social" data-route="social"><span class="ico">◎</span>Social Media</a>
+    </nav>
+    <div class="menu bottom">
+      <a href="#/daten" data-route="daten"><span class="ico">⇅</span>Daten &amp; Backup</a>
     </div>
-  </form>
-</dialog>
+  </aside>
+  <div class="scrim" id="scrim"></div>
 
+  <div class="content">
+    <header class="mobilebar">
+      <button class="iconbtn" id="menuBtn" aria-label="Menü öffnen">☰</button>
+      <img src="assets/logo.png" alt="Azakï's Table">
+      <span></span>
+    </header>
+    <main id="app"></main>
+  </div>
+</div>
+
+<dialog id="modal"></dialog>
+<dialog id="lightbox"><img alt=""><button class="iconbtn close" aria-label="Schließen">✕</button></dialog>
 <div id="toast" class="toast" role="status"></div>
 <script src="app.js"></script>
 </body>
