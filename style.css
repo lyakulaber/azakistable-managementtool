@@ -1474,3 +1474,13 @@ table.rows thead + tbody tr:first-child td { border-top: 4px solid transparent; 
 .gp-foot .btn:not(.primary) { background: #F3F3F1; border-color: transparent; }
 .gp-foot .btn:not(.primary):hover { background: #EAE9E5; }
 .gp-item.on { box-shadow: inset 0 0 0 1.5px var(--btn); }
+
+/* Newsletter-Panel */
+.nl-mini { background: #F3F3F1; border-radius: 18px; overflow: hidden; }
+.nl-mini iframe { display: block; width: 100%; height: 600px; border: 0; }
+.rr-nl { grid-template-columns: 56px minmax(200px, 1.5fr) minmax(180px, 1.5fr) minmax(100px, .7fr) minmax(80px, .6fr) minmax(130px, 1fr) 34px; }
+@media (min-width: 861px) {
+  body.drawer-open .rr-nl { grid-template-columns: 56px minmax(0, 1.6fr) minmax(0, .8fr) 34px; }
+  body.drawer-open .rr-nl > :nth-child(3), body.drawer-open .rr-nl > :nth-child(5), body.drawer-open .rr-nl > :nth-child(6) { display: none; }
+}
+.detail-scroll > .nl-mini { order: 6; }
