@@ -15,7 +15,7 @@
   const RSVP_CLS = { offen: 'sand', zugesagt: 'sage', abgesagt: 'strike' };
   const LOC_STATUS = ['In Prüfung', 'Favorit', 'Gebucht', 'Verworfen'];
   const LOC_STATUS_CLS = { 'In Prüfung': 'sand', 'Favorit': 'rose', 'Gebucht': 'sage', 'Verworfen': 'strike' };
-  const PARTNER_CATS = ['Catering', 'Blumen', 'Deko', 'Getränke', 'Kaffee & Matcha', 'Fotografie', 'Video', 'Musik / DJ', 'Technik', 'Möbel & Verleih', 'Druck', 'Sonstiges'];
+  const PARTNER_CATS = ['Floristik', 'Catering', 'Artists', 'DJ & Musik', 'Fotografie', 'Video', 'Getränke', 'Kaffee & Matcha', 'Deko', 'Keramik & Geschirr', 'Technik', 'Möbel & Verleih', 'Druck', 'Sonstiges'];
   const POST_FORMATS = ['Post', 'Karussell', 'Reel', 'Story'];
   const POST_STATUS = ['Idee', 'Entwurf', 'Geplant', 'Veröffentlicht'];
   const POST_STATUS_CLS = { 'Idee': '', 'Entwurf': 'sand', 'Geplant': 'rose', 'Veröffentlicht': 'sage' };
@@ -61,6 +61,7 @@
     tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     check: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
     star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3.6-3.6a4 4 0 0 0-5.7-5.7L12 6.3"/><path d="M14 10a4 4 0 0 0-5.7 0l-3.6 3.6a4 4 0 0 0 5.7 5.7l1.6-1.6"/>',
   };
   const icon = (name, size = 16) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -150,7 +151,26 @@
         if (Array.isArray(old) && old.length) s.events = old.map(migrateV1);
       } catch {}
     }
-    return seedPosts(seedFlower(seedBielefeld(normalizeState(s))));
+    return seedVenue(seedPosts(seedFlower(seedBielefeld(normalizeState(s)))));
+  }
+
+  // Einmalig: Venue Café + neue Partner-Kategorien
+  function seedVenue(st) {
+    if (!st.seeds.cats1) {
+      const map = { 'Blumen': 'Floristik', 'Musik / DJ': 'DJ & Musik' };
+      st.partners.forEach((p) => { if (map[p.category]) p.category = map[p.category]; });
+      st.seeds.cats1 = true;
+    }
+    if (st.seeds.venue1) return st;
+    st.seeds.venue1 = true;
+    if (st.locations.some((l) => /^venue\b/i.test(l.name))) return st;
+    st.locations.push({
+      id: uid(), name: 'Venue', address: 'Klosterplatz 5, 33602 Bielefeld', capacity: '', priceInfo: '',
+      contact: '', phone: '', email: '', website: '', instagram: '', status: 'Favorit',
+      image: 'https://assets.neotaste.com/restaurants/ead86361-7825-4414-83ee-38e3c428ec09/images/1d646f15-3b68-4512-a5d9-ea79619ca4f1.jpeg?format=auto&width=0&height=800',
+      notes: 'Café & Healthy Food in Bielefeld-Mitte. Öffnungszeiten: Mo–Fr 8–17, Sa 9–17, So 10–17 Uhr. Für Events außerhalb der Öffnungszeiten anfragen. Quelle: neotaste.com (Bild extern verlinkt).',
+    });
+    return st;
   }
 
   // Einmalig: Beispiel-Posts, damit Redaktionsplan & Feed-Vorschau gefüllt sind
@@ -311,6 +331,13 @@
   const openTasks = (e) => e.tasks.filter((t) => !t.done).length;
   const guestsYes = (e) => e.guests.filter((g) => g.rsvp === 'zugesagt').reduce((s, g) => s + (num(g.count) || 1), 0);
   const expectedGuests = (e) => num(e.participants) || guestsYes(e);
+  // Stadt: eigenes Feld oder aus der Adresse („Straße 1, 33602 Bielefeld“ → „Bielefeld“)
+  const cityOf = (l) => {
+    if (l.city) return l.city.trim();
+    const a = String(l.address || '').trim(); if (!a) return '';
+    const last = a.split(',').pop().replace(/\d{4,5}/g, '').trim();
+    return a.includes(',') ? last : last.split(/\s+/).pop();
+  };
   const locationName = (e) => locById(e.locationId)?.name || e.locationNote || '';
   // Bilder aus dem Figma-Moodboard „Community Event Vibe“ – füllen leere Bildflächen
   const BRAND_IMAGES = Array.from({ length: 12 }, (_, i) => `assets/brand/vibe-${String(i + 1).padStart(2, '0')}.jpg`);
@@ -1105,6 +1132,7 @@
   const LOC_FIELDS = [
     { name: 'name', label: 'Name', required: true, full: true },
     { name: 'address', label: 'Adresse', full: true },
+    { name: 'city', label: 'Stadt', placeholder: 'z. B. Bielefeld' },
     { name: 'capacity', label: 'Kapazität (Personen)', type: 'number', min: 0 },
     { name: 'priceInfo', label: 'Preis / Konditionen', placeholder: 'z. B. 400 € pro Abend' },
     { name: 'status', label: 'Status', type: 'select', options: LOC_STATUS },
@@ -1126,6 +1154,7 @@
     { name: 'website', label: 'Website' },
     { name: 'instagram', label: 'Instagram', placeholder: '@…' },
     { name: 'priceInfo', label: 'Preise / Konditionen' },
+    { name: 'image', label: 'Bild', type: 'image', full: true },
     { name: 'notes', label: 'Notizen', type: 'textarea', full: true },
   ];
 
@@ -1169,16 +1198,82 @@
     x.instagram && `<div><a href="${esc(instaUrl(x.instagram))}" target="_blank" rel="noopener" data-stop>${esc(x.instagram.startsWith('@') ? x.instagram : '@' + x.instagram.replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, ''))} ↗</a></div>`,
   ].filter(Boolean).join('');
   // Untere Leiste wie in der Vorlage: Link (Website/Insta) + schwarzer Pillen-Button
-  const linkBar = (x) => {
+  const linkBar = (x, editAction) => {
     const web = safeUrl(x.website), insta = x.instagram ? instaUrl(x.instagram) : '';
     const href = web || insta;
     const label = web ? web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : insta ? '@' + insta.split('/').pop() : 'Keine Website hinterlegt';
     return `<div class="pillbar">
       <span class="ic plain">${icon(web ? 'link' : insta ? 'insta' : 'link')}</span>
       ${href ? `<a class="grow small ellipsis" href="${esc(href)}" target="_blank" rel="noopener" data-stop>${esc(label)}</a>` : `<span class="grow small muted">${label}</span>`}
-      <span class="pill-btn">Details</span>
+      <button class="pill-btn" data-a="${editAction}" data-id="${x.id}">Details</button>
     </div>`;
   };
+
+  // Einheitliche Card für Locations und Partner
+  function relCard(x, isLoc) {
+    const used = isLoc ? state.events.filter((e) => e.locationId === x.id) : state.events.filter((e) => e.costs.some((c) => c.partnerId === x.id));
+    const chip = isLoc ? badge(x.status, LOC_STATUS_CLS[x.status]) : badge(x.category, 'rose');
+    const rows = isLoc ? [
+      iconRow('pin', esc(x.address)),
+      iconRow('people', x.capacity ? `bis <strong>${esc(x.capacity)}</strong> Personen` : ''),
+      iconRow('euro', esc(x.priceInfo)),
+    ] : [
+      iconRow('star', num(x.rating) ? `<span class="stars">${'★'.repeat(num(x.rating))}<span class="muted">${'★'.repeat(5 - num(x.rating))}</span></span>` : ''),
+      iconRow('euro', esc(x.priceInfo)),
+      iconRow('phone', x.phone ? esc(x.phone) : ''),
+    ];
+    return `<div class="card entity rel-card" data-a="${isLoc ? 'view-location' : 'view-partner'}" data-id="${x.id}" tabindex="0">
+      <div class="card-img" style="background-image:url('${esc(safeUrl(x.image) || pickImage(x.id))}')"></div>
+      <div class="chip-row">${chip}</div>
+      <h3 class="card-title">${esc(x.name)}</h3>
+      <div class="card-sub">${used.length ? (isLoc ? 'Genutzt für: ' : 'Gebucht für: ') + used.map((e) => esc(e.title)).join(', ') : (isLoc ? 'Location' : 'Partner')}</div>
+      <ul class="icon-list">
+        ${iconRow('user', x.contact ? `<span class="muted">Ansprechpartner:in</span> ${esc(x.contact)}` : '<span class="muted">Ansprechpartner:in offen</span>')}
+        ${rows.join('')}
+      </ul>
+      ${linkBar(x, isLoc ? 'edit-location' : 'edit-partner')}
+    </div>`;
+  }
+
+  // Leseansicht im Seitenpanel, Stift oben rechts zum Bearbeiten
+  function viewRelation(id, isLoc) {
+    const x = isLoc ? locById(id) : partnerById(id);
+    if (!x) return;
+    const used = isLoc ? state.events.filter((e) => e.locationId === x.id) : state.events.filter((e) => e.costs.some((c) => c.partnerId === x.id));
+    const web = safeUrl(x.website), insta = x.instagram ? instaUrl(x.instagram) : '';
+    const line = (ic, label, val) => val ? `<li><span class="ic">${icon(ic)}</span><div><div class="small muted">${label}</div><div>${val}</div></div></li>` : '';
+    modal.classList.add('drawer');
+    modal.innerHTML = `
+      <div class="modal-form detail-view">
+        <div class="modal-head"><h2>${esc(x.name)}</h2>
+          <div class="hero-links">
+            <button class="round" data-a="${isLoc ? 'edit-location' : 'edit-partner'}" data-id="${x.id}" title="Bearbeiten" aria-label="Bearbeiten">${icon('pen', 16)}</button>
+            <button class="round" data-m="close" title="Schließen" aria-label="Schließen">✕</button>
+          </div>
+        </div>
+        <div class="detail-scroll">
+          <div class="card-img detail-img" style="background-image:url('${esc(safeUrl(x.image) || pickImage(x.id))}')"></div>
+          <div class="chip-row">${isLoc ? badge(x.status, LOC_STATUS_CLS[x.status]) : badge(x.category, 'rose')}</div>
+          <ul class="detail-list">
+            ${isLoc ? line('pin', 'Adresse', esc(x.address)) : ''}
+            ${isLoc ? line('people', 'Kapazität', x.capacity ? `bis ${esc(x.capacity)} Personen` : '') : ''}
+            ${!isLoc && num(x.rating) ? line('star', 'Bewertung', `<span class="stars">${'★'.repeat(num(x.rating))}<span class="muted">${'★'.repeat(5 - num(x.rating))}</span></span>`) : ''}
+            ${line('euro', 'Preis / Konditionen', esc(x.priceInfo))}
+            ${line('user', 'Ansprechpartner:in', esc(x.contact))}
+            ${line('phone', 'Telefon', x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : '')}
+            ${line('mail', 'E-Mail', x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : '')}
+            ${line('link', 'Website', web ? `<a href="${esc(web)}" target="_blank" rel="noopener">${esc(web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a>` : '')}
+            ${line('insta', 'Instagram', insta ? `<a href="${esc(insta)}" target="_blank" rel="noopener">@${esc(insta.split('/').pop())} ↗</a>` : '')}
+            ${line('cal', isLoc ? 'Genutzt für' : 'Gebucht für', used.map((e) => `<a href="#/event/${e.id}">${esc(e.title)}</a>`).join(', '))}
+          </ul>
+          ${x.notes ? `<div class="read-notes">${esc(x.notes)}</div>` : ''}
+        </div>
+      </div>`;
+    $('[data-m=close]', modal).addEventListener('click', () => modal.close());
+    const push = window.matchMedia('(min-width: 861px)').matches;
+    if (modal.open) modal.close();
+    if (push) { modal.show(); document.body.classList.add('drawer-open'); } else modal.showModal();
+  }
 
   function renderStammdaten() {
     const q = ui.stammSearch.trim().toLowerCase();
@@ -1186,70 +1281,57 @@
     const isLoc = ui.stammTab === 'locations';
     let content;
     if (isLoc) {
-      const list = state.locations.filter(match).sort((a, b) => LOC_STATUS.indexOf(a.status) - LOC_STATUS.indexOf(b.status) || a.name.localeCompare(b.name));
-      content = `<div class="entity-grid">${list.map((l) => {
-        const used = state.events.filter((e) => e.locationId === l.id);
-        return `<div class="card entity" data-a="edit-location" data-id="${l.id}" tabindex="0">
-          <div class="card-img" style="background-image:url('${esc(safeUrl(l.image) || pickImage(l.id))}')"></div>
-          <div class="top"><h3 class="card-title">${esc(l.name)}</h3>${badge(l.status, LOC_STATUS_CLS[l.status])}</div>
-          <div class="card-sub">${used.length ? 'Genutzt für: ' + used.map((e) => esc(e.title)).join(', ') : 'Location'}</div>
-          <ul class="icon-list">
-            ${iconRow('pin', esc(l.address))}
-            ${iconRow('people', l.capacity ? `bis <strong>${esc(l.capacity)}</strong> Personen` : '')}
-            ${iconRow('euro', esc(l.priceInfo))}
-            ${iconRow('user', esc([l.contact, l.phone].filter(Boolean).join(' · ')))}
-          </ul>
-          ${linkBar(l)}
-        </div>`;
-      }).join('')}<button class="add-card" style="min-height:160px" data-a="new-location">+ Location hinzufügen</button></div>`;
+      const list = state.locations.filter(match).filter((l) => !ui.cityFilter || ui.cityFilter === 'alle' || cityOf(l) === ui.cityFilter).sort((a, b) => LOC_STATUS.indexOf(a.status) - LOC_STATUS.indexOf(b.status) || a.name.localeCompare(b.name));
+      content = `<div class="entity-grid">${list.map((l) => relCard(l, true)).join('')}<button class="add-card" style="min-height:160px" data-a="new-location">+ Location hinzufügen</button></div>`;
     } else {
       const list = state.partners.filter((p) => (ui.partnerCat === 'alle' || p.category === ui.partnerCat) && match(p)).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
       const cats = [...new Set(state.partners.map((p) => p.category))];
       content = `
-        <div class="toolbar"><div class="segmented">${['alle', ...PARTNER_CATS.filter((c) => cats.includes(c))].map((c) => `<button data-a="partner-cat" data-c="${esc(c)}" class="${ui.partnerCat === c ? 'active' : ''}">${c === 'alle' ? 'Alle' : esc(c)}</button>`).join('')}</div></div>
-        <div class="entity-grid">${list.map((p) => {
-          const used = state.events.filter((e) => e.costs.some((c) => c.partnerId === p.id));
-          return `<div class="card entity" data-a="edit-partner" data-id="${p.id}" tabindex="0">
-            <div class="top"><h3 class="card-title">${esc(p.name)}</h3>${badge(p.category, 'rose')}</div>
-            <div class="card-sub">${used.length ? 'Gebucht für: ' + used.map((e) => esc(e.title)).join(', ') : esc(p.notes) || 'Partner'}</div>
-            <ul class="icon-list">
-              ${iconRow('star', num(p.rating) ? `<span class="stars">${'★'.repeat(num(p.rating))}<span class="muted">${'★'.repeat(5 - num(p.rating))}</span></span>` : '')}
-              ${iconRow('euro', esc(p.priceInfo))}
-              ${iconRow('user', esc(p.contact))}
-              ${iconRow('phone', p.phone ? `<a href="tel:${esc(p.phone)}" data-stop>${esc(p.phone)}</a>` : '')}
-              ${iconRow('mail', p.email ? `<a href="mailto:${esc(p.email)}" data-stop>${esc(p.email)}</a>` : '')}
-            </ul>
-            ${linkBar(p)}
-          </div>`;
-        }).join('')}<button class="add-card" style="min-height:160px" data-a="new-partner">+ Partner hinzufügen</button></div>`;
+        <div class="toolbar"><div class="segmented">${['alle', ...PARTNER_CATS, ...cats.filter((c) => !PARTNER_CATS.includes(c))].map((c) => `<button data-a="partner-cat" data-c="${esc(c)}" class="${ui.partnerCat === c ? 'active' : ''}">${c === 'alle' ? 'Alle' : esc(c)}</button>`).join('')}</div></div>
+        <div class="entity-grid">${list.map((p) => relCard(p, false)).join('')}<button class="add-card" style="min-height:160px" data-a="new-partner">+ Partner hinzufügen</button></div>`;
     }
-    // Tabellarische Ansicht
+    // Tabellarische Ansicht: Zeilen als Cards mit Bild links
     if (ui.stammView === 'table') {
+      const dash = '<span class="muted">–</span>';
+      const thumb = (x) => `<div class="rr-img" style="background-image:url('${esc(safeUrl(x.image) || pickImage(x.id))}')"></div>`;
+      const webLink = (x) => {
+        const web = safeUrl(x.website), insta = x.instagram ? instaUrl(x.instagram) : '';
+        const href = web || insta; if (!href) return dash;
+        return `<a href="${esc(href)}" target="_blank" rel="noopener" data-stop class="ellipsis">${esc(web ? web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '@' + insta.split('/').pop())}</a>`;
+      };
       if (isLoc) {
-        const list = state.locations.filter(match).sort((a, b) => a.name.localeCompare(b.name));
-        content = `<section class="tile">${list.length ? `<div class="table-wrap"><table class="rows">
-          <thead><tr><th>Name</th><th>Status</th><th>Adresse</th><th class="num">Kapazität</th><th>Preis</th><th>Kontakt</th><th>Genutzt für</th></tr></thead>
-          <tbody>${list.map((l) => `<tr data-a="edit-location" data-id="${l.id}">
-            <td><strong>${esc(l.name)}</strong></td><td>${badge(l.status, LOC_STATUS_CLS[l.status])}</td>
-            <td>${esc(l.address) || '<span class="muted">–</span>'}</td><td class="num">${esc(l.capacity) || '–'}</td>
-            <td>${esc(l.priceInfo) || '<span class="muted">–</span>'}</td>
-            <td>${esc([l.contact, l.phone, l.email].filter(Boolean).join(' · ')) || '<span class="muted">–</span>'}</td>
-            <td>${state.events.filter((e) => e.locationId === l.id).map((e) => esc(e.title)).join(', ') || '<span class="muted">–</span>'}</td></tr>`).join('')}</tbody></table></div>`
-          : '<div class="empty">Keine Locations gefunden.</div>'}</section>`;
+        const list = state.locations.filter(match).filter((l) => ui.cityFilter === 'alle' || !ui.cityFilter || cityOf(l) === ui.cityFilter).sort((a, b) => cityOf(a).localeCompare(cityOf(b)) || a.name.localeCompare(b.name));
+        content = `<div class="rr-wrap"><div class="rr-head rr-loc"><span></span><span>Name</span><span>Stadt</span><span>Adresse</span><span>Kapazität</span><span>Ansprechpartner:in</span><span>Website</span><span></span></div>
+          <div class="rr-list">${list.map((l) => `<div class="rr rr-loc" data-a="view-location" data-id="${l.id}" tabindex="0">
+            ${thumb(l)}
+            <div class="rr-name"><strong class="ellipsis">${esc(l.name)}</strong>${badge(l.status, LOC_STATUS_CLS[l.status])}</div>
+            <div>${esc(cityOf(l)) || dash}</div>
+            <div class="ellipsis">${esc(l.address) || dash}</div>
+            <div>${l.capacity ? 'bis ' + esc(l.capacity) : dash}</div>
+            <div class="ellipsis">${esc(l.contact) || dash}</div>
+            <div class="ellipsis">${webLink(l)}</div>
+            <button class="pill-btn" data-a="edit-location" data-id="${l.id}">Details</button>
+          </div>`).join('') || '<div class="tile empty">Keine Locations gefunden.</div>'}</div></div>`;
       } else {
         const list = state.partners.filter((p) => (ui.partnerCat === 'alle' || p.category === ui.partnerCat) && match(p)).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
         const cats = [...new Set(state.partners.map((p) => p.category))];
-        content = `<div class="toolbar"><div class="segmented">${['alle', ...PARTNER_CATS.filter((c) => cats.includes(c))].map((c) => `<button data-a="partner-cat" data-c="${esc(c)}" class="${ui.partnerCat === c ? 'active' : ''}">${c === 'alle' ? 'Alle' : esc(c)}</button>`).join('')}</div></div>
-          <section class="tile">${list.length ? `<div class="table-wrap"><table class="rows">
-          <thead><tr><th>Unternehmen</th><th>Kategorie</th><th>Bewertung</th><th>Ansprechpartner:in</th><th>Telefon</th><th>E-Mail</th><th>Preise</th></tr></thead>
-          <tbody>${list.map((p) => `<tr data-a="edit-partner" data-id="${p.id}">
-            <td><strong>${esc(p.name)}</strong></td><td>${badge(p.category, 'rose')}</td>
-            <td class="stars">${num(p.rating) ? '★'.repeat(num(p.rating)) : '<span class="muted">–</span>'}</td>
-            <td>${esc(p.contact) || '<span class="muted">–</span>'}</td><td>${esc(p.phone) || '<span class="muted">–</span>'}</td>
-            <td>${esc(p.email) || '<span class="muted">–</span>'}</td><td>${esc(p.priceInfo) || '<span class="muted">–</span>'}</td></tr>`).join('')}</tbody></table></div>`
-          : '<div class="empty">Keine Partner gefunden.</div>'}</section>`;
+        content = `<div class="toolbar"><div class="segmented">${['alle', ...PARTNER_CATS, ...cats.filter((c) => !PARTNER_CATS.includes(c))].map((c) => `<button data-a="partner-cat" data-c="${esc(c)}" class="${ui.partnerCat === c ? 'active' : ''}">${c === 'alle' ? 'Alle' : esc(c)}</button>`).join('')}</div></div>
+          <div class="rr-wrap"><div class="rr-head rr-par"><span></span><span>Unternehmen</span><span>Bewertung</span><span>Ansprechpartner:in</span><span>Telefon</span><span>E-Mail</span><span>Website</span><span></span></div>
+          <div class="rr-list">${list.map((p) => `<div class="rr rr-par" data-a="view-partner" data-id="${p.id}" tabindex="0">
+            ${thumb(p)}
+            <div class="rr-name"><strong class="ellipsis">${esc(p.name)}</strong>${badge(p.category, 'rose')}</div>
+            <div class="stars">${num(p.rating) ? '★'.repeat(num(p.rating)) : dash}</div>
+            <div class="ellipsis">${esc(p.contact) || dash}</div>
+            <div class="ellipsis">${esc(p.phone) || dash}</div>
+            <div class="ellipsis">${esc(p.email) || dash}</div>
+            <div class="ellipsis">${webLink(p)}</div>
+            <button class="pill-btn" data-a="edit-partner" data-id="${p.id}">Details</button>
+          </div>`).join('') || '<div class="tile empty">Keine Partner gefunden.</div>'}</div></div>`;
       }
     }
+    // Stadt-Filter für Locations (Cards und Tabelle)
+    const cities = [...new Set(state.locations.map(cityOf).filter(Boolean))].sort();
+    const cityFilter = isLoc && cities.length ? `<select id="cityFilter" aria-label="Stadt filtern">${opts([['alle', 'Alle Städte'], ...cities.map((c) => [c, c])], ui.cityFilter || 'alle')}</select>` : '';
     app.innerHTML = `
       <div class="page-head">
         <div><h1>Relationship Management</h1></div>
@@ -1261,12 +1343,14 @@
           <button data-a="stamm-tab" data-tab="locations" class="${isLoc ? 'active' : ''}">Locations · ${state.locations.length}</button>
           <button data-a="stamm-tab" data-tab="partners" class="${!isLoc ? 'active' : ''}">Partner & Dienstleister · ${state.partners.length}</button>
         </div>
-        <div class="segmented" role="group" aria-label="Ansicht">
+        <div class="tabs-right">${cityFilter}<div class="segmented" role="group" aria-label="Ansicht">
           <button data-a="stamm-view" data-v="cards" class="${ui.stammView !== 'table' ? 'active' : ''}" title="Kachel-Ansicht">Cards</button>
           <button data-a="stamm-view" data-v="table" class="${ui.stammView === 'table' ? 'active' : ''}" title="Tabellen-Ansicht">Tabelle</button>
-        </div>
+        </div></div>
       </div>
       ${content}`;
+    const cf = $('#cityFilter');
+    if (cf) cf.addEventListener('change', () => { ui.cityFilter = cf.value; renderStammdaten(); });
     const s = $('#stammSearch');
     s.addEventListener('input', () => {
       ui.stammSearch = s.value; const pos = s.selectionStart;
@@ -1986,6 +2070,8 @@
     'new-graphic': () => editGraphic(currentEvent(), null),
     'edit-graphic': (d) => editGraphic(currentEvent(), d.id),
     'open-graphic': (d) => { const g = currentEvent()?.graphics.find((x) => x.id === d.id); if (g?.file) openDataUrl(g.file); },
+    'view-location': (d) => viewRelation(d.id, true),
+    'view-partner': (d) => viewRelation(d.id, false),
     'stamm-view': (d) => { ui.stammView = d.v; try { localStorage.setItem('azakistable.stammView', d.v); } catch {} renderStammdaten(); },
     'partner-cat': (d) => { ui.partnerCat = d.c; renderStammdaten(); },
     'add-color': () => { state.brand.colors.push({ id: uid(), name: 'Neue Farbe', hex: '#CCCCCC', usage: '' }); save(); renderCI(); },
