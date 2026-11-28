@@ -813,7 +813,7 @@ if (st.seeds.venue1) return st;
                 <div class="grow"><div class="small">${total ? `${done} von ${total} Aufgaben erledigt` : 'Keine Aufgaben'}</div>
                   ${total ? `<div class="progress"><div style="width:${(done / total) * 100}%"></div></div>` : ''}</div>
               </div>
-              <div class="card-foot"><span class="pill-btn">Öffnen</span></div>
+              <div class="card-foot"><button class="link-pill" data-a="edit-event-card" data-id="${e.id}">${icon('pen', 13)}Bearbeiten</button><span class="pill-btn">Öffnen</span></div>
             </div>
           </a>`;
         }).join('')}
@@ -2617,6 +2617,7 @@ ${blocks}
     'new-partner': () => editPartner(null),
     'edit-partner': (d) => editPartner(d.id),
     'stamm-tab': (d) => { ui.stammTab = d.tab; ui.stammSearch = ''; if (location.hash !== '#/relations') location.hash = '#/relations'; else renderStammdaten(); },
+    'edit-event-card': (d) => { ui.nextMode = 'edit'; ui.lastEvent = null; location.hash = '#/event/' + d.id; },
     'event-mode': (d) => { ui.eventMode = d.m; route(); window.scrollTo(0, 0); },
     'save-event': () => {
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // offene Eingabe übernehmen
