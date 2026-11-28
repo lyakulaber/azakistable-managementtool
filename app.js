@@ -2396,8 +2396,9 @@ ${blocks}
       const ev = eventById(n.eventId);
       return `<div class="card entity nl-card" data-a="edit-newsletter" data-id="${n.id}" tabindex="0">
         <div class="card-img" style="background-image:url('${esc(safeUrl(n.image) || (ev ? coverFor(ev) : pickImage(n.id)))}')"></div>
-        <div class="top"><h3 class="card-title">${esc(n.subject)}</h3>${badge(n.status, NL_STATUS_CLS[n.status])}</div>
-        <div class="card-sub">${esc(n.preheader) || 'Kein Vorschautext'}</div>
+        <div class="chip-row">${badge(n.status, NL_STATUS_CLS[n.status])}</div>
+        <div class="nl-field"><span class="nl-k">Betreff</span><h3 class="card-title">${esc(n.subject)}</h3></div>
+        <div class="nl-field"><span class="nl-k">Vorschautext</span><div class="card-sub nl-pre">${esc(n.preheader) || '<span class="muted">Noch kein Vorschautext</span>'}</div></div>
         <ul class="icon-list">
           ${iconRow('cal', n.date ? `<span class="${n.status !== 'Versendet' && n.date < t ? 'overdue' : ''}">${fmtLong(n.date)}</span>${n.time ? ', ' + esc(n.time) + ' Uhr' : ''}` : 'Kein Datum')}
           ${iconRow('people', esc(n.audience))}
