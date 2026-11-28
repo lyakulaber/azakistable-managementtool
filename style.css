@@ -1403,3 +1403,12 @@ dialog.drawer .form-grid .full { grid-column: 1 / -1; }
 }
 .nb-add-btn:hover { background: #000; color: var(--btn-text); }
 .nb-subject { font-size: 1.35rem; font-weight: 500; letter-spacing: -.02em; padding: .6rem .8rem; }
+
+/* ---------- Einheitliche Abstände auf allen Seiten ---------- */
+.page-head { margin-bottom: 1.4rem; }
+.stat-row { margin-bottom: 2rem; }
+.section-title { margin: 2.2rem 0 .9rem; }
+.stat-row + .section-title, .page-head + .section-title { margin-top: .6rem; }
+.stat-row + .toolbar { margin-top: 0; }
+.toolbar + .rc, .toolbar + .tile, .tabs-row + .rr-wrap, .tabs-row + section { margin-top: .2rem; }
+.grid.main-side, .social-grid, .nb, .read, .kanban, .brand { margin-top: .2rem; }
