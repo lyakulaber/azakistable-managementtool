@@ -295,7 +295,19 @@ if (st.seeds.venue1) return st;
   }
 
   // Einmalig: recherchierte Locations in Bielefeld (Daten bitte vor Ort prüfen)
-  function seedBielefeld(st) {
+function seedBielefeld(st) {
+  // Sparrenburg: echtes Foto (Wikimedia Commons, CC BY 2.5, Zefram)
+  if (!st.seeds.sparrenburg1) {
+    const sp = st.locations.find((l) => /sparrenburg/i.test(l.name));
+    if (sp) {
+      const img = 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Bielefeld_Sparrenburg_2.jpg/1280px-Bielefeld_Sparrenburg_2.jpg';
+      sp.image = img;
+      if (!Array.isArray(sp.photos) || !sp.photos.length) sp.photos = [{ type: 'image', src: img }];
+      const credit = 'Bild: Sparrenburg, Foto von Zefram, CC BY 2.5, via Wikimedia Commons.';
+      if (!String(sp.notes || '').includes('Zefram')) sp.notes = [sp.notes, credit].filter(Boolean).join('\n');
+    }
+    st.seeds.sparrenburg1 = true;
+  }
     if (st.seeds.bielefeld1) return st;
     const src = 'Recherche (Web), bitte Kontakt, Kapazität und Preise direkt anfragen.';
     const list = [
