@@ -1340,6 +1340,7 @@ function seedMembers(st) {
   // Stammdaten
   // ====================================================================
   const LOC_FIELDS = [
+    { name: 'photos', label: 'Bilder', type: 'media', full: true },
     { name: 'name', label: 'Name', required: true, full: true },
     { name: 'address', label: 'Adresse', full: true },
     { name: 'city', label: 'Stadt', placeholder: 'z. B. Bielefeld' },
@@ -1351,10 +1352,10 @@ function seedMembers(st) {
     { name: 'email', label: 'E-Mail', type: 'email' },
     { name: 'website', label: 'Website' },
     { name: 'instagram', label: 'Instagram', placeholder: '@…' },
-    { name: 'image', label: 'Foto', type: 'image', full: true },
     { name: 'notes', label: 'Notizen', type: 'textarea', full: true, placeholder: 'Licht, Küche, Ausstattung, Vor- & Nachteile …' },
   ];
   const PARTNER_FIELDS = [
+    { name: 'photos', label: 'Bilder', type: 'media', full: true },
     { name: 'name', label: 'Unternehmen', required: true, full: true },
     { name: 'category', label: 'Kategorie', type: 'select', options: PARTNER_CATS },
     { name: 'rating', label: 'Bewertung', type: 'select', options: [['0', '–'], ['1', '★'], ['2', '★★'], ['3', '★★★'], ['4', '★★★★'], ['5', '★★★★★']] },
@@ -1364,15 +1365,23 @@ function seedMembers(st) {
     { name: 'website', label: 'Website' },
     { name: 'instagram', label: 'Instagram', placeholder: '@…' },
     { name: 'priceInfo', label: 'Preise / Konditionen' },
-    { name: 'image', label: 'Bild', type: 'image', full: true },
     { name: 'notes', label: 'Notizen', type: 'textarea', full: true },
   ];
+  // Bilder: Galerie im Formular, erstes Bild = Titelbild der Card
+  const photosOf = (x) => Array.isArray(x?.photos) && x.photos.length ? x.photos : (x?.image ? [{ type: 'image', src: x.image }] : []);
+  const applyPhotos = (d) => {
+    try { d.photos = JSON.parse(d.photos || '[]'); } catch { d.photos = []; }
+    const first = d.photos.find((m) => m.type !== 'video') || d.photos[0];
+    d.image = first ? (first.type === 'video' ? first.poster || '' : first.src) : '';
+    return d;
+  };
 
   function editLocation(id, after) {
     const l = id ? locById(id) : null;
     openForm({
-      title: l ? 'Location bearbeiten' : 'Neue Location', fields: LOC_FIELDS, drawer: true, values: l || { status: 'In Prüfung' },
+      title: l ? 'Location bearbeiten' : 'Neue Location', fields: LOC_FIELDS, drawer: true, values: l ? { ...l, photos: photosOf(l) } : { status: 'In Prüfung', photos: [] },
       onSave: (d) => {
+        applyPhotos(d);
         if (l) Object.assign(l, d); else { const n = { id: uid(), ...d }; state.locations.push(n); after && after(n); }
         save(); route(); toast('Location gespeichert');
       },
@@ -1387,8 +1396,9 @@ function seedMembers(st) {
     const p = id ? partnerById(id) : null;
     openForm({
       title: p ? 'Partner bearbeiten' : 'Neuer Partner', fields: PARTNER_FIELDS, drawer: true,
-      values: p || { category: ui.partnerCat !== 'alle' ? ui.partnerCat : 'Catering', rating: '0' },
+      values: p ? { ...p, photos: photosOf(p) } : { category: ui.partnerCat !== 'alle' ? ui.partnerCat : 'Catering', rating: '0', photos: [] },
       onSave: (d) => {
+        applyPhotos(d);
         if (p) Object.assign(p, d); else state.partners.push({ id: uid(), ...d });
         save(); route(); toast('Partner gespeichert');
       },
@@ -1465,6 +1475,9 @@ function seedMembers(st) {
         </div>
         <div class="detail-scroll">
           <div class="card-img detail-img" style="background-image:url('${esc(safeUrl(x.image) || pickImage(x.id))}')"></div>
+          ${photosOf(x).length > 1 ? `<div class="detail-thumbs">${photosOf(x).map((m) => m.type === 'video'
+            ? `<video src="${m.src}" ${m.poster ? `poster="${m.poster}"` : ''} controls playsinline></video>`
+            : `<img src="${esc(safeUrl(m.src))}" alt="" data-a="zoom" loading="lazy">`).join('')}</div>` : ''}
           <div class="chip-row">${isLoc ? badge(x.status, LOC_STATUS_CLS[x.status]) : badge(x.category, 'rose')}</div>
           <ul class="detail-list">
             ${isLoc ? line('pin', 'Adresse', esc(x.address)) : ''}
@@ -1493,10 +1506,10 @@ function seedMembers(st) {
     const isLoc = ui.stammTab === 'locations';
     let content;
     if (isLoc) {
-      const list = state.locations.filter(match).filter((l) => !ui.cityFilter || ui.cityFilter === 'alle' || cityOf(l) === ui.cityFilter).sort((a, b) => LOC_STATUS.indexOf(a.status) - LOC_STATUS.indexOf(b.status) || a.name.localeCompare(b.name));
+      const list = state.locations.filter(match).filter((l) => !ui.cityFilter || ui.cityFilter === 'alle' || cityOf(l) === ui.cityFilter).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || LOC_STATUS.indexOf(a.status) - LOC_STATUS.indexOf(b.status) || a.name.localeCompare(b.name));
       content = `<div class="entity-grid">${list.map((l) => relCard(l, true)).join('')}<button class="add-card" style="min-height:160px" data-a="new-location">+ Location hinzufügen</button></div>`;
     } else {
-      const list = state.partners.filter((p) => (ui.partnerCat === 'alle' || p.category === ui.partnerCat) && match(p)).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+      const list = state.partners.filter((p) => (ui.partnerCat === 'alle' || p.category === ui.partnerCat) && match(p)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
       const cats = [...new Set(state.partners.map((p) => p.category))];
       content = `
         <div class="toolbar"><div class="segmented">${['alle', ...PARTNER_CATS, ...cats.filter((c) => !PARTNER_CATS.includes(c))].map((c) => `<button data-a="partner-cat" data-c="${esc(c)}" class="${ui.partnerCat === c ? 'active' : ''}">${c === 'alle' ? 'Alle' : esc(c)}</button>`).join('')}</div></div>
@@ -1512,7 +1525,7 @@ function seedMembers(st) {
         return `<a class="link-pill" href="${esc(href)}" target="_blank" rel="noopener" data-stop>${icon(web ? 'globe' : 'insta', 13)}${web ? 'Website' : 'Instagram'}</a>`;
       };
       if (isLoc) {
-        const list = state.locations.filter(match).filter((l) => ui.cityFilter === 'alle' || !ui.cityFilter || cityOf(l) === ui.cityFilter).sort((a, b) => cityOf(a).localeCompare(cityOf(b)) || a.name.localeCompare(b.name));
+        const list = state.locations.filter(match).filter((l) => ui.cityFilter === 'alle' || !ui.cityFilter || cityOf(l) === ui.cityFilter).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || cityOf(a).localeCompare(cityOf(b)) || a.name.localeCompare(b.name));
         content = `<div class="rr-wrap"><div class="rr-head rr-loc"><span></span><span>Name</span><span>Stadt</span><span>Adresse</span><span>Kapazität</span><span>Ansprechpartner:in</span><span>Website</span><span></span></div>
           <div class="rr-list">${list.map((l) => `<div class="rr rr-loc" data-a="view-location" data-id="${l.id}" tabindex="0">
             ${thumb(l)}
@@ -1525,7 +1538,7 @@ function seedMembers(st) {
             <button class="pill-btn" data-a="edit-location" data-id="${l.id}">Details</button>
           </div>`).join('') || '<div class="tile empty">Keine Locations gefunden.</div>'}</div></div>`;
       } else {
-        const list = state.partners.filter((p) => (ui.partnerCat === 'alle' || p.category === ui.partnerCat) && match(p)).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+        const list = state.partners.filter((p) => (ui.partnerCat === 'alle' || p.category === ui.partnerCat) && match(p)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
         const cats = [...new Set(state.partners.map((p) => p.category))];
         content = `<div class="toolbar"><div class="segmented">${['alle', ...PARTNER_CATS, ...cats.filter((c) => !PARTNER_CATS.includes(c))].map((c) => `<button data-a="partner-cat" data-c="${esc(c)}" class="${ui.partnerCat === c ? 'active' : ''}">${c === 'alle' ? 'Alle' : esc(c)}</button>`).join('')}</div></div>
           <div class="rr-wrap"><div class="rr-head rr-par"><span></span><span>Unternehmen</span><span>Bewertung</span><span>Ansprechpartner:in</span><span>Telefon</span><span>E-Mail</span><span>Website</span><span></span></div>
