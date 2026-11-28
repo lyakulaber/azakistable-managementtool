@@ -1558,7 +1558,7 @@ if (st.seeds.venue1) return st;
             <div>${l.capacity ? 'bis ' + esc(l.capacity) : dash}</div>
             <div class="ellipsis">${esc(l.contact) || dash}</div>
             <div class="ellipsis">${webLink(l)}</div>
-            <button class="pill-btn" data-a="edit-location" data-id="${l.id}">Details</button>
+            <button class="round sm rr-edit" data-a="edit-location" data-id="${l.id}" title="Bearbeiten" aria-label="${esc(l.name)} bearbeiten">${icon('pen', 15)}</button>
           </div>`).join('') || '<div class="tile empty">Keine Locations gefunden.</div>'}</div></div>`;
       } else {
         const list = state.partners.filter((p) => (ui.partnerCat === 'alle' || p.category === ui.partnerCat) && match(p)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
@@ -1573,7 +1573,7 @@ if (st.seeds.venue1) return st;
             <div class="ellipsis">${esc(p.phone) || dash}</div>
             <div class="ellipsis">${esc(p.email) || dash}</div>
             <div class="ellipsis">${webLink(p)}</div>
-            <button class="pill-btn" data-a="edit-partner" data-id="${p.id}">Details</button>
+            <button class="round sm rr-edit" data-a="edit-partner" data-id="${p.id}" title="Bearbeiten" aria-label="${esc(p.name)} bearbeiten">${icon('pen', 15)}</button>
           </div>`).join('') || '<div class="tile empty">Keine Partner gefunden.</div>'}</div></div>`;
       }
     }
