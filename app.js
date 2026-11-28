@@ -485,18 +485,16 @@
             <a class="pill" href="#/ci">CI & Brand</a>
             <a class="pill" href="#/social">Social Media</a>
           </div>
-          <div class="hero-bottom">
-            ${after ? `<a class="mini" href="#/event/${after.id}" style="${bg(coverFor(after))}">
-                <span class="pill">Danach</span>
-                <span class="mini-foot"><span><strong>${esc(after.title)}</strong><br>${fmtShort(after.date)}${after.start ? ' · ' + esc(after.start) : ''}</span><span class="round sm">↗</span></span>
-              </a>`
-              : `<button class="mini" data-a="new-event" style="background-image:url('assets/brand/vibe-04.jpg')">
-                <span class="pill">Idee?</span>
-                <span class="mini-foot"><span><strong>Nächstes Event planen</strong></span><span class="round sm">+</span></span>
-              </button>`}
-            <div class="cta"><span>neues<br>Event</span><button class="round dark big" data-a="new-event" aria-label="Neues Event">+</button></div>
-          </div>
         </section>
+
+        <button class="tile plan-tile" data-a="new-event" style="background-image:url('assets/brand/vibe-04.jpg')">
+          <div class="photo-top"><span class="glass">Idee?</span></div>
+          <div class="photo-bottom">
+            <div class="photo-info"><div class="photo-title">Nächstes Event planen</div>
+              <div class="small">${after ? `Danach: ${esc(after.title)} · ${fmtShort(after.date)}` : 'Neues Projekt anlegen, Moodboard & Budget starten'}</div></div>
+            <span class="round dark big" aria-hidden="true">+</span>
+          </div>
+        </button>
 
         ${next ? `<a class="tile photo" href="#/event/${next.id}" style="${bg(coverFor(next))}">
             <div class="photo-top"><span class="glass">Nächstes Event.</span><span class="glass round-glass">↗</span></div>
@@ -530,7 +528,7 @@
           <div class="tile-head"><a class="round" href="#/social" aria-label="Social Media">↗</a><button class="round" data-a="new-post" aria-label="Post planen">+</button></div>
           <div class="thumbs">${[0, 1, 2, 3, 4, 5].map((i) => {
             const p = posts[i];
-            return p ? `<button class="thumb" data-a="edit-post" data-id="${p.id}" style="${bg(p.image)}" title="${esc((p.date ? fmtShort(p.date) + ' · ' : '') + (p.caption || p.format))}"></button>` : '<span class="thumb empty"></span>';
+            return p ? `<button class="thumb" data-a="edit-post" data-id="${p.id}" style="${bg(p.image)}" title="${esc((p.date ? fmtShort(p.date) + ' · ' : '') + (p.caption || p.format))}"></button>` : `<button class="thumb filler" data-a="new-post" style="${bg(BRAND_IMAGES[(i + 6) % BRAND_IMAGES.length])}" title="Post planen" aria-label="Post planen"></button>`;
           }).join('')}</div>
           <div class="posts-foot">
             <div class="big-text">${posts.length} ${posts.length === 1 ? 'Post' : 'Posts'}.</div>
