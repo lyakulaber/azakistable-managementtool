@@ -1483,7 +1483,7 @@ table.rows thead + tbody tr:first-child td { border-top: 4px solid transparent; 
   body.drawer-open .rr-nl { grid-template-columns: 56px minmax(0, 1.6fr) minmax(0, .8fr) 34px; }
   body.drawer-open .rr-nl > :nth-child(3), body.drawer-open .rr-nl > :nth-child(5), body.drawer-open .rr-nl > :nth-child(6) { display: none; }
 }
-.detail-scroll > .nl-mini { order: 6; }
+.detail-scroll > .nl-mini { order: 6; min-height: max-content; }
 
 /* Medien-Vorschau: Löschen + Verschieben */
 .media-thumb[draggable="true"] { cursor: grab; }
