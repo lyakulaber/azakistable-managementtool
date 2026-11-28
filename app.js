@@ -417,10 +417,19 @@
       modal.close();
       onSave(data);
     });
-    modal.showModal();
+    // Seitenpanel am Desktop: nicht modal, schiebt den Inhalt zur Seite
+    const pushDrawer = drawer && window.matchMedia('(min-width: 861px)').matches;
+    if (modal.open) modal.close();
+    if (pushDrawer) { modal.show(); document.body.classList.add('drawer-open'); }
+    else modal.showModal();
     const first = $('input:not([type=hidden]):not([type=file]), textarea, select', form);
     if (first) first.focus();
   }
+
+  modal.addEventListener('close', () => { if (!modal.open) document.body.classList.remove('drawer-open'); });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && document.body.classList.contains('drawer-open') && !document.querySelector('.dd-menu')) modal.close();
+  });
 
   const lightbox = $('#lightbox');
   function openImage(src) { $('img', lightbox).src = src; lightbox.showModal(); }
