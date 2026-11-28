@@ -1003,3 +1003,15 @@ body:not(.collapsed) .side-top .side-toggle { position: absolute; top: 0; right:
 .event-card .icon-list { margin: .15rem 0 .35rem; gap: .4rem; }
 .event-grid .add-card { min-height: 0; }
 .event-card .body { display: flex; flex-direction: column; flex: 1; }
+
+/* ---------- Alle Dropdowns: einheitlicher Pfeil mit Abstand zum Rand ---------- */
+select {
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  padding-right: 2.3rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232B2B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right .9rem center !important;
+  background-size: 12px 12px !important;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+td select { padding-right: 2rem !important; background-position: right .7rem center !important; }
