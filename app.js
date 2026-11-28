@@ -729,13 +729,14 @@ function seedBielefeld(st) {
     // Seitenpanel am Desktop: nicht modal, schiebt den Inhalt zur Seite
     const pushDrawer = drawer && window.matchMedia('(min-width: 861px)').matches;
     if (modal.open) modal.close();
+    delete modal.dataset.view;
     if (pushDrawer) { modal.show(); document.body.classList.add('drawer-open'); }
     else modal.showModal();
     const first = $('input:not([type=hidden]):not([type=file]), textarea, select', form);
     if (first) first.focus();
   }
 
-  modal.addEventListener('close', () => { if (!modal.open) document.body.classList.remove('drawer-open'); });
+  modal.addEventListener('close', () => { if (!modal.open) { document.body.classList.remove('drawer-open'); delete modal.dataset.view; } });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && document.body.classList.contains('drawer-open') && !document.querySelector('.dd-menu')) modal.close();
   });
@@ -1648,6 +1649,8 @@ const pickerHtml = pick ? `<section class="gp">
   function viewRelation(id, isLoc) {
     const x = isLoc ? locById(id) : partnerById(id);
     if (!x) return;
+    // Gleiche Zeile nochmal geklickt: Panel schließen
+    if (modal.open && modal.dataset.view === 'rel:' + id) { modal.close(); document.body.classList.remove('drawer-open'); delete modal.dataset.view; return; }
     const used = isLoc ? state.events.filter((e) => e.locationId === x.id) : state.events.filter((e) => e.costs.some((c) => c.partnerId === x.id));
     const web = safeUrl(x.website), insta = x.instagram ? instaUrl(x.instagram) : '';
     const line = (ic, label, val) => val ? `<li><span class="ic">${icon(ic)}</span><div><div class="small muted">${label}</div><div>${val}</div></div></li>` : '';
@@ -1686,12 +1689,14 @@ const pickerHtml = pick ? `<section class="gp">
     const push = window.matchMedia('(min-width: 861px)').matches;
     if (modal.open) modal.close();
     if (push) { modal.show(); document.body.classList.add('drawer-open'); } else modal.showModal();
+    modal.dataset.view = 'rel:' + id;
   }
 
 // Newsletter-Übersicht im Seitenpanel, Stift öffnet den Editor
 function viewNewsletter(id) {
   const n = state.newsletters.find((x) => x.id === id);
   if (!n) return;
+  if (modal.open && modal.dataset.view === 'nl:' + id) { modal.close(); document.body.classList.remove('drawer-open'); delete modal.dataset.view; return; }
   const ev = eventById(n.eventId || (n.blocks || []).find((b) => b.type === 'event')?.eventId);
   const line = (ic, label, val) => val ? `<li><span class="ic">${icon(ic)}</span><div><div class="small muted">${label}</div><div>${val}</div></div></li>` : '';
   modal.classList.add('drawer');
@@ -1720,6 +1725,7 @@ function viewNewsletter(id) {
   const push = window.matchMedia('(min-width: 861px)').matches;
   if (modal.open) modal.close();
   if (push) { modal.show(); document.body.classList.add('drawer-open'); } else modal.showModal();
+  modal.dataset.view = 'nl:' + id;
   const fr = $('.nl-mini iframe', modal);
   fr.srcdoc = newsletterHtml(n);
   fr.addEventListener('load', () => { try { fr.style.height = fr.contentDocument.documentElement.scrollHeight + 'px'; } catch {} });
