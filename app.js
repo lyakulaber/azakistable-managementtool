@@ -236,6 +236,16 @@ if (!st.seeds.venue2) {
   }
   st.seeds.venue2 = true;
 }
+// Venue: eigenes Foto als Titelbild (vorhandene Bilder bleiben in der Galerie)
+if (!st.seeds.venue3) {
+  const v = st.locations.find((l) => /^venue\b/i.test(l.name));
+  if (v) {
+    const own = { type: 'image', src: 'assets/brand/venue-01.jpg' };
+    const rest = (Array.isArray(v.photos) && v.photos.length ? v.photos : (v.image ? [{ type: 'image', src: v.image }] : [])).filter((m) => m.src !== own.src);
+    v.photos = [own, ...rest]; v.image = own.src;
+    st.seeds.venue3 = true;
+  }
+}
 if (st.seeds.venue1) return st;
     st.seeds.venue1 = true;
     if (st.locations.some((l) => /^venue\b/i.test(l.name))) return st;
