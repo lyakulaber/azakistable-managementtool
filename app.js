@@ -232,6 +232,8 @@
       invoices: Array.isArray(s.invoices) ? s.invoices : [],
       income: Array.isArray(s.income) ? s.income : [],
       seeds: s.seeds || {},
+      newsletters: Array.isArray(s.newsletters) ? s.newsletters : [],
+      settings: { websiteUrl: '', ...(s.settings || {}) },
     };
   }
 
@@ -321,7 +323,7 @@
       return renderEvent(id);
     }
     ui.lastEvent = null;
-    const views = { dashboard: renderDashboard, projects: renderEvents, tasks: renderTasks, relations: renderStammdaten, ci: renderCI, social: renderSocial, invoices: renderInvoices, income: renderIncome, daten: renderData };
+    const views = { dashboard: renderDashboard, projects: renderEvents, tasks: renderTasks, relations: renderStammdaten, ci: renderCI, social: renderSocial, invoices: renderInvoices, income: renderIncome, newsletter: renderNewsletter, daten: renderData };
     document.body.dataset.page = current;
     (views[current] || renderDashboard)();
   }
@@ -528,14 +530,16 @@
         </section>
 
         <section class="tile upcoming">
-          <div class="tile-head"><h2 class="tile-title">Kommende Events.</h2><a class="pill" href="#/projects">Alle ansehen</a></div>
-          ${upcoming.length ? `<ul class="list">${upcoming.slice(0, 5).map((e) => {
+          <div class="tile-head"><h2 class="tile-title">Kommende Events</h2><a class="pill" href="#/projects">Alle ansehen</a></div>
+          ${upcoming.length ? `<div class="ev-cards">${upcoming.slice(0, 6).map((e) => {
             const d = parseIso(e.date);
-            return `<li><div class="date"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
-              <a class="grow" href="#/event/${e.id}"><div class="ellipsis"><strong>${esc(e.title)}</strong></div>
-              <div class="small muted ellipsis">${[e.start && e.start + ' Uhr', locationName(e), expectedGuests(e) ? expectedGuests(e) + ' Gäste' : ''].filter(Boolean).map(esc).join(' · ')}</div></a>
-              ${badge(e.status, EVENT_STATUS_CLS[e.status])}</li>`;
-          }).join('')}</ul>` : '<p class="muted">Noch keine Events mit Datum.</p>'}
+            return `<a class="ev-card" href="#/event/${e.id}">
+              <div class="ev-thumb" style="background-image:url('${esc(safeUrl(coverFor(e)))}')"><span><b>${d.getDate()}</b>${MONTHS[d.getMonth()]}</span></div>
+              <div class="ev-info"><strong class="ellipsis">${esc(e.title)}</strong>
+                <span class="small muted ellipsis">${[e.start && e.start + ' Uhr', locationName(e), expectedGuests(e) ? expectedGuests(e) + ' Gäste' : ''].filter(Boolean).map(esc).join(' · ')}</span>
+                ${badge(e.status, EVENT_STATUS_CLS[e.status])}</div>
+            </a>`;
+          }).join('')}</div>` : '<p class="muted">Noch keine Events mit Datum.</p>'}
         </section>
 
         <section class="tile budget">
@@ -1753,6 +1757,88 @@
   }
 
   // ====================================================================
+  // Newsletter – E-Mail-Newsletter planen
+  // ====================================================================
+  const NL_STATUS = ['Idee', 'Entwurf', 'Geplant', 'Versendet'];
+  const NL_STATUS_CLS = { 'Idee': '', 'Entwurf': 'sand', 'Geplant': 'rose', 'Versendet': 'sage' };
+
+  function editNewsletter(id) {
+    const n = id ? state.newsletters.find((x) => x.id === id) : null;
+    openForm({
+      title: n ? 'Newsletter bearbeiten' : 'Neuer Newsletter', drawer: true,
+      fields: [
+        { name: 'subject', label: 'Betreff', required: true, full: true, placeholder: 'z. B. Save the date: Flower & Connect' },
+        { name: 'preheader', label: 'Vorschautext', full: true, placeholder: 'Kurzer Satz, der im Posteingang neben dem Betreff steht' },
+        { name: 'date', label: 'Versanddatum', type: 'date' },
+        { name: 'time', label: 'Uhrzeit', type: 'time' },
+        { name: 'status', label: 'Status', type: 'select', options: NL_STATUS },
+        { name: 'audience', label: 'Empfänger:innen', placeholder: 'z. B. Alle, Community, Gäste' },
+        { name: 'eventId', label: 'Zu Event (optional)', type: 'select', options: [['', '–'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])], full: true },
+        { name: 'image', label: 'Header-Bild', type: 'image', full: true },
+        { name: 'content', label: 'Inhalt', type: 'textarea', rows: 8, full: true, placeholder: 'Begrüßung, Highlights, Call-to-Action …' },
+        { name: 'cta', label: 'Button-Text', placeholder: 'z. B. Jetzt Ticket sichern' },
+        { name: 'ctaUrl', label: 'Button-Link', placeholder: 'https://…' },
+        { name: 'notes', label: 'Interne Notizen', type: 'textarea', rows: 2, full: true },
+      ],
+      values: n || { status: 'Idee', date: addDays(today(), 7), time: '09:00', audience: 'Alle' },
+      onSave: (d) => {
+        if (n) Object.assign(n, d); else state.newsletters.push({ id: uid(), ...d });
+        save(); route(); toast('Newsletter gespeichert');
+      },
+      onDelete: n ? () => { state.newsletters = state.newsletters.filter((x) => x.id !== n.id); save(); route(); toast('Newsletter gelöscht'); } : null,
+    });
+  }
+
+  function renderNewsletter() {
+    const t = today();
+    const list = [...state.newsletters];
+    const upcoming = list.filter((n) => n.status !== 'Versendet').sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
+    const sent = list.filter((n) => n.status === 'Versendet').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const card = (n) => {
+      const ev = eventById(n.eventId);
+      return `<div class="card entity nl-card" data-a="edit-newsletter" data-id="${n.id}" tabindex="0">
+        <div class="card-img" style="background-image:url('${esc(safeUrl(n.image) || (ev ? coverFor(ev) : pickImage(n.id)))}')"></div>
+        <div class="top"><h3 class="card-title">${esc(n.subject)}</h3>${badge(n.status, NL_STATUS_CLS[n.status])}</div>
+        <div class="card-sub">${esc(n.preheader) || 'Kein Vorschautext'}</div>
+        <ul class="icon-list">
+          ${iconRow('cal', n.date ? `<span class="${n.status !== 'Versendet' && n.date < t ? 'overdue' : ''}">${fmtLong(n.date)}</span>${n.time ? ', ' + esc(n.time) + ' Uhr' : ''}` : 'Kein Datum')}
+          ${iconRow('people', esc(n.audience))}
+          ${iconRow('tag', ev ? esc(ev.title) : '')}
+        </ul>
+        <div class="pillbar"><span class="ic plain">${icon('mail')}</span><span class="grow small">${esc(n.cta) || 'Kein Button'}</span><span class="pill-btn">Öffnen</span></div>
+      </div>`;
+    };
+    app.innerHTML = `
+      <div class="page-head"><div><h1>Newsletter</h1></div>
+        <div class="actions"><button class="btn primary" data-a="new-newsletter">+ Newsletter</button></div>
+      </div>
+      <div class="stat-row">
+        <div class="tile"><div class="small muted">Geplant</div><div class="big-text">${upcoming.filter((n) => n.status === 'Geplant').length}</div><div class="small muted">bereit zum Versand</div></div>
+        <div class="tile"><div class="small muted">In Arbeit</div><div class="big-text">${upcoming.filter((n) => n.status !== 'Geplant').length}</div><div class="small muted">Ideen & Entwürfe</div></div>
+        <div class="tile"><div class="small muted">Nächster Versand</div><div class="big-text">${upcoming[0]?.date ? fmtShort(upcoming[0].date) : '–'}</div><div class="small muted ellipsis">${esc(upcoming[0]?.subject || 'Noch nichts geplant')}</div></div>
+        <div class="tile"><div class="small muted">Versendet</div><div class="big-text">${sent.length}</div><div class="small muted">insgesamt</div></div>
+      </div>
+      <h2 class="tile-title" style="margin:.5rem 0 .75rem">Als Nächstes</h2>
+      <div class="entity-grid">${upcoming.map(card).join('')}<button class="add-card" data-a="new-newsletter">+ Newsletter planen</button></div>
+      ${sent.length ? `<h2 class="tile-title" style="margin:1.5rem 0 .75rem">Versendet</h2><div class="entity-grid">${sent.map(card).join('')}</div>` : ''}`;
+  }
+
+  function openWebsite() {
+    const url = safeUrl(state.settings.websiteUrl);
+    if (url) { window.open(url, '_blank', 'noopener'); return; }
+    openForm({
+      title: 'Website verknüpfen',
+      fields: [{ name: 'websiteUrl', label: 'Adresse eurer Website', required: true, full: true, placeholder: 'https://…' }],
+      saveLabel: 'Speichern & öffnen',
+      onSave: (d) => {
+        const u = safeUrl(d.websiteUrl);
+        if (!u) return toast('Bitte eine gültige Adresse eingeben');
+        state.settings.websiteUrl = u; save(); window.open(u, '_blank', 'noopener');
+      },
+    });
+  }
+
+  // ====================================================================
   // Daten & Backup
   // ====================================================================
   function renderData() {
@@ -1772,6 +1858,11 @@
           <div class="add-row"><button class="btn danger" data-a="import">Importieren & ersetzen</button></div>
         </section>
       </div>
+      <section class="card" style="margin-top:1rem">
+        <h2>Website-Link</h2>
+        <p class="muted">Der Menüpunkt „Website“ öffnet diese Adresse in einem neuen Tab.</p>
+        <div class="add-row"><input id="websiteUrl" type="url" value="${esc(state.settings.websiteUrl)}" placeholder="https://…"><button class="btn primary" data-a="save-website">Speichern</button></div>
+      </section>
       <section class="card" style="margin-top:1rem">
         <h2>Neu starten</h2>
         <p class="muted">Löscht alle Daten in diesem Browser. Vorher exportieren!</p>
@@ -1835,6 +1926,14 @@
     'edit-partner': (d) => editPartner(d.id),
     'stamm-tab': (d) => { ui.stammTab = d.tab; ui.stammSearch = ''; if (location.hash !== '#/relations') location.hash = '#/relations'; else renderStammdaten(); },
     'event-mode': (d) => { ui.eventMode = d.m; route(); },
+    'new-newsletter': () => editNewsletter(null),
+    'edit-newsletter': (d) => editNewsletter(d.id),
+    'open-website': () => { document.body.classList.remove('menu-open'); openWebsite(); },
+    'save-website': () => {
+      const v = $('#websiteUrl').value.trim();
+      if (v && !safeUrl(v)) return toast('Bitte eine gültige Adresse eingeben');
+      state.settings.websiteUrl = safeUrl(v); save(); toast(v ? 'Website-Link gespeichert' : 'Website-Link entfernt');
+    },
     'new-graphic': () => editGraphic(currentEvent(), null),
     'edit-graphic': (d) => editGraphic(currentEvent(), d.id),
     'open-graphic': (d) => { const g = currentEvent()?.graphics.find((x) => x.id === d.id); if (g?.file) openDataUrl(g.file); },
@@ -1893,7 +1992,7 @@
     if (ev.target.closest('[data-stop]')) return; // Links in Karten
     const el = ev.target.closest('[data-a]');
     if (!el || !actions[el.dataset.a]) return;
-    if (el.tagName === 'A' && !['stamm-tab', 'go-income', 'go-invoices'].includes(el.dataset.a)) return;
+    if (el.tagName === 'A' && !['stamm-tab', 'go-income', 'go-invoices', 'open-website'].includes(el.dataset.a)) return;
     if (el.tagName === 'A') ev.preventDefault();
     actions[el.dataset.a](el.dataset, el);
   });
