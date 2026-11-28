@@ -540,3 +540,15 @@ table.rows tbody tr:hover { background: var(--surface-2); }
   height: 150px; border-radius: 12px; background: var(--surface-2) center / cover no-repeat;
   margin: calc(-1.15rem + 4px) calc(-1.25rem + 4px) .35rem;
 }
+
+/* ---------- Keine Untertitel, Suche unter dem Titel, Tabs als Pillen ---------- */
+.page-head p { display: none; }
+.page-head { align-items: center; margin-bottom: 1rem; }
+.toolbar input[type=search] { order: -1; flex: 1 1 100%; }
+.tabs { border-bottom: 0; gap: 6px; margin: .5rem 0 1rem; flex-wrap: wrap; overflow: visible; }
+.tabs button {
+  border-radius: 999px; background: var(--surface); color: var(--text); border-bottom: 0; margin: 0;
+  padding: .45rem 1rem; font-weight: 500;
+}
+.tabs button:hover { background: #F7F6F3; }
+.tabs button.active { background: var(--btn); color: var(--btn-text); }
