@@ -932,7 +932,7 @@ if (st.seeds.venue1) return st;
           ${costSections(e).length ? `<div class="read-thead"><span>Position</span><span>Betrag</span></div>` : ''}
           ${costSections(e).map(({ name, items }) => `<div class="read-sec">
             <div class="read-sec-head"><span>${esc(name)}</span><span>${eur(items.reduce((s, c) => s + (num(c.actual) || num(c.planned)), 0))}</span></div>
-            <ul class="list compact">${items.map((c) => `<li><span class="grow">${esc(c.label)}${partnerById(c.partnerId) ? `<span class="small muted"> · ${esc(partnerById(c.partnerId).name)}</span>` : ''}</span><span class="small">${eur(num(c.actual) || num(c.planned))}</span></li>`).join('')}</ul>
+            <ul class="list compact">${items.map((c) => `<li><span class="grow">${esc(c.label)}${costPartnerName(c) ? `<span class="small muted"> · ${esc(costPartnerName(c))}</span>` : ''}</span><span class="small">${eur(num(c.actual) || num(c.planned))}</span></li>`).join('')}</ul>
           </div>`).join('')}
         </section>
 
@@ -1155,6 +1155,7 @@ if (st.seeds.venue1) return st;
         return `<div class="rc-cell ${c.num ? 'num' : ''}">${shown !== '' && shown != null ? shown : (head ? '<span class="muted">–</span>' : '')}</div>`;
       }
       if (c.type === 'select') return `<div class="rc-cell"><select data-k="${c.key}" aria-label="${esc(c.label)}">${opts(c.options, v)}</select></div>`;
+      if (c.type === 'combo') return `<div class="rc-cell"><input data-k="${c.key}" data-combo="${c.combo}" type="text" autocomplete="off" value="${esc(c.value ? c.value(it) : v)}" placeholder="${esc(c.ph || c.label)}" aria-label="${esc(c.label)}"></div>`;
       if (c.type === 'check') return `<div class="rc-cell"><label class="rc-check"><input type="checkbox" data-k="${c.key}" ${v ? 'checked' : ''}> ${esc(c.label)}</label></div>`;
       return `<div class="rc-cell ${c.num ? 'num' : ''}"><input data-k="${c.key}" type="${c.type || 'text'}" ${c.type === 'number' ? 'step="0.01"' : ''} value="${esc(v)}" placeholder="${esc(c.ph || c.label)}" aria-label="${esc(c.label)}"></div>`;
     };
@@ -1210,14 +1211,31 @@ if (st.seeds.venue1) return st;
     });
   }
 
-  function tabBudget(e, body) {
+// Partner einer Budget-Position: verknüpft (Relationships) oder frei eingetragen
+function costPartnerName(c) {
+  if (c.partnerId?.startsWith('loc:')) return locById(c.partnerId.slice(4))?.name || c.partnerName || '';
+  return partnerById(c.partnerId)?.name || c.partnerName || '';
+}
+function linkCostPartner(c) {
+  const name = String(c.partnerName || '').trim(); c.partnerName = name;
+  const key = name.toLowerCase();
+  const p = state.partners.find((x) => x.name.trim().toLowerCase() === key);
+  const l = !p && state.locations.find((x) => x.name.trim().toLowerCase() === key);
+  c.partnerId = !name ? '' : p ? p.id : l ? 'loc:' + l.id : '';
+}
+function comboItems(kind, q) {
+  const all = [...state.partners.map((p) => ({ name: p.name, meta: p.category || 'Partner', img: p.image })), ...state.locations.map((l) => ({ name: l.name, meta: 'Location', img: l.image }))];
+  const t = q.trim().toLowerCase();
+  return all.filter((x) => x.name && (!t || x.name.toLowerCase().includes(t))).sort((a, b) => (b.name.toLowerCase().startsWith(t)) - (a.name.toLowerCase().startsWith(t))).slice(0, 8);
+}
+
+function tabBudget(e, body) {
     const planned = plannedCosts(e), actual = actualCosts(e), budget = num(e.budget);
     const exp = expectedGuests(e), rev = exp * num(e.price);
-    const partnerOpts = [['', '–'], ...state.partners.map((p) => [p.id, p.name])];
     const cols = [
       { key: 'label', label: 'Posten', w: 'minmax(140px, 1.6fr)', ph: 'z. B. Blumen' },
       { key: 'section', label: 'Section', type: 'select', options: sectionOpts(e), w: 'minmax(110px, 1fr)' },
-      { key: 'partnerId', label: 'Partner', type: 'select', options: partnerOpts, w: 'minmax(110px, 1fr)', show: (v) => esc(partnerById(v)?.name || '') },
+      { key: 'partnerName', label: 'Partner', type: 'combo', combo: 'partners', ph: 'Name eingeben …', value: costPartnerName, w: 'minmax(130px, 1fr)', show: (v, it) => esc(costPartnerName(it)) },
       { key: 'planned', label: 'Geplant', type: 'number', num: true, w: 'minmax(110px, .8fr)', show: (v) => v === '' ? '' : `<small class="rc-k">geplant</small> ${eur(num(v))}` },
       { key: 'actual', label: 'Tatsächlich', type: 'number', num: true, w: 'minmax(120px, .8fr)', show: (v) => v === '' ? '' : `<small class="rc-k">tatsächlich</small> ${eur(num(v))}` },
       { key: 'paid', label: 'Bezahlt', type: 'check', w: 'minmax(80px, .6fr)', show: (v) => v ? badge('Bezahlt', 'sage') : badge('Offen', 'sand') },
@@ -1261,7 +1279,7 @@ if (st.seeds.venue1) return st;
     bindRowCards(body, 'cost', {
       list: () => e.costs,
       onAdd: () => { const c = { id: uid(), label: '', section: ui.lastSection || 'Event', partnerId: '', planned: '', actual: '', paid: false, _new: true }; e.costs.push(c); return c; },
-      onSave: (c) => { delete c._new; ui.lastSection = c.section; if (!c.label.trim()) c.label = 'Neuer Posten'; },
+      onSave: (c) => { delete c._new; ui.lastSection = c.section; if (!c.label.trim()) c.label = 'Neuer Posten'; linkCostPartner(c); },
       onDelete: (id) => { e.costs = e.costs.filter((x) => x.id !== id); },
       rerender: () => renderEvent(e.id),
     });
@@ -1349,15 +1367,36 @@ if (st.seeds.venue1) return st;
     const sum = (r) => e.guests.filter((g) => g.rsvp === r).reduce((s, g) => s + (num(g.count) || 1), 0);
     const diets = e.guests.filter((g) => g.rsvp !== 'abgesagt' && g.diet);
     const cols = [
-      { key: 'name', label: 'Name', w: 'minmax(130px, 1.3fr)', ph: 'Name' },
+      { key: 'name', label: 'Name', w: 'minmax(130px, 1.3fr)', ph: 'Name', show: (v, it) => `${esc(v)}${it.memberId ? ' <span class="gp-tag">Community</span>' : ''}` },
       { key: 'contact', label: 'Kontakt', w: 'minmax(130px, 1.2fr)', ph: 'Insta / Tel. / Mail' },
       { key: 'count', label: 'Personen', type: 'number', num: true, w: 'minmax(70px, .5fr)' },
       { key: 'rsvp', label: 'Rückmeldung', type: 'select', options: RSVP, w: 'minmax(110px, .8fr)', show: (v) => badge(v, RSVP_CLS[v]) },
       { key: 'diet', label: 'Ernährung / Allergien', w: 'minmax(140px, 1.2fr)', ph: 'z. B. vegan' },
     ];
-    const cap = num(e.capacity);
+const cap = num(e.capacity);
+// Plus öffnet eine Auswahl aus der Community
+const linked = new Set(e.guests.map((g) => g.memberId).filter(Boolean));
+const pick = ui.guestPick;
+const q = (ui.guestQ || '').toLowerCase();
+const mem = pick ? state.members.filter((m) => !q || `${m.first} ${m.last} ${m.insta} ${m.job || ''}`.toLowerCase().includes(q))
+  .sort((a, b) => (linked.has(a.id) - linked.has(b.id)) || `${a.first} ${a.last}`.localeCompare(`${b.first} ${b.last}`)) : [];
+const pickerHtml = pick ? `<section class="gp">
+    <div class="gp-head"><h2 class="tile-title">Aus der Community hinzufügen</h2>
+      <input type="search" class="gp-search" id="gpSearch" placeholder="Suchen…" value="${esc(ui.guestQ || '')}" autocomplete="off"></div>
+    <div class="gp-list">${mem.length ? mem.map((m) => {
+      const on = pick.has(m.id), done = linked.has(m.id);
+      return `<button type="button" class="gp-item ${on ? 'on' : ''} ${done ? 'done' : ''}" data-gp="${m.id}" ${done ? 'disabled' : ''}>
+        <span class="gp-av">${esc(((m.first || '')[0] || '') + ((m.last || '')[0] || ''))}</span>
+        <span class="gp-name"><strong>${esc(`${m.first} ${m.last}`.trim())}</strong><small class="muted">${esc([m.job, m.insta].filter(Boolean).join(' · '))}</small></span>
+        <span class="gp-check">${done ? '<small class="muted">schon dabei</small>' : on ? icon('check', 14).replace(ICONS.check, '<path d="M5 12.5l4.5 4.5L19 7.5"/>') : ''}</span></button>`;
+    }).join('') : `<div class="rc-empty">${state.members.length ? 'Niemand gefunden.' : 'Noch keine Community-Mitglieder.'}</div>`}</div>
+    <div class="gp-foot"><button type="button" class="btn sm" id="gpCancel">Abbrechen</button><span class="grow"></span>
+      <button type="button" class="btn sm" id="gpBlank">Gast ohne Community</button>
+      <button type="button" class="btn sm primary" id="gpAdd" ${pick.size ? '' : 'disabled'}>${pick.size ? `${pick.size} hinzufügen` : 'Hinzufügen'}</button></div>
+  </section>` : '';
     body.innerHTML = `
       <div class="toolbar">${badge(sum('zugesagt') + ' zugesagt', 'sage')}${badge(sum('offen') + ' offen', 'sand')}${badge(sum('abgesagt') + ' abgesagt')}${cap ? badge(Math.max(0, cap - sum('zugesagt')) + ' Plätze frei', 'rose') : ''}</div>
+      ${pickerHtml}
       ${rowCards({
         key: 'guest', cols, groups: [{ name: '', items: e.guests }], active: ui.rcActive, addLabel: 'Gast hinzufügen', addTitle: 'Gästeliste',
         empty: 'Noch keine Gäste – mit <strong>+</strong> oben rechts einen Gast anlegen.',
@@ -1372,9 +1411,32 @@ if (st.seeds.venue1) return st;
       onAdd: () => { const g = { id: uid(), name: '', contact: '', count: 1, rsvp: 'offen', diet: '', _new: true }; e.guests.push(g); return g; },
       onSave: (g) => { delete g._new; g.count = Math.max(1, num(g.count) || 1); if (!g.name.trim()) g.name = 'Gast'; },
       onDelete: (id) => { e.guests = e.guests.filter((x) => x.id !== id); },
-      rerender: () => renderEvent(e.id),
+    rerender: () => renderEvent(e.id),
+  });
+  // Community-Auswahl
+  const addBtn = $('[data-rc-add="guest"]', body);
+  if (addBtn) addBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (!state.members.length) return; // keine Community: normales Anlegen
+    ui.guestPick = ui.guestPick ? null : new Set(); ui.guestQ = ''; ui.rcActive = null; renderEvent(e.id);
+    setTimeout(() => $('#gpSearch')?.focus(), 30);
+  }, true);
+  if (pick) {
+    const gs = $('#gpSearch', body);
+    gs.addEventListener('input', () => { ui.guestQ = gs.value; const p = gs.selectionStart; renderEvent(e.id); const n = $('#gpSearch'); n.focus(); n.setSelectionRange(p, p); });
+    gs.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); ui.guestPick = null; renderEvent(e.id); } });
+    $$('[data-gp]', body).forEach((b) => b.addEventListener('click', () => { const id = b.dataset.gp; pick.has(id) ? pick.delete(id) : pick.add(id); renderEvent(e.id); }));
+    $('#gpCancel', body).addEventListener('click', () => { ui.guestPick = null; renderEvent(e.id); });
+    $('#gpBlank', body).addEventListener('click', () => {
+      ui.guestPick = null; const g = { id: uid(), name: '', contact: '', count: 1, rsvp: 'offen', diet: '', _new: true }; e.guests.push(g); ui.rcActive = g.id; save(); renderEvent(e.id);
+      setTimeout(() => $(`.rc-row[data-id="${g.id}"] [data-k]`)?.focus(), 30);
+    });
+    $('#gpAdd', body).addEventListener('click', () => {
+      state.members.filter((m) => pick.has(m.id)).forEach((m) => e.guests.push({ id: uid(), memberId: m.id, name: `${m.first} ${m.last}`.trim(), contact: m.insta || m.email || '', count: 1, rsvp: 'offen', diet: '' }));
+      const n = pick.size; ui.guestPick = null; save(); renderEvent(e.id); toast(`${n} ${n === 1 ? 'Gast' : 'Gäste'} hinzugefügt`);
     });
   }
+}
 
   // ====================================================================
   // Stammdaten
@@ -2861,5 +2923,42 @@ ${blocks}
   document.addEventListener('scroll', (ev) => { if (dd.menu && !dd.menu.contains(ev.target)) closeDropdown(); }, true);
   window.addEventListener('hashchange', closeDropdown);
 
-  loadState().then((s) => { state = s; save(); route(); });
+// Vorschlagsliste für freie Namensfelder (gleicher Look wie die Dropdowns)
+const cb = { menu: null, input: null, active: -1, items: [] };
+function closeCombo() { if (cb.menu) cb.menu.parentNode?.removeChild(cb.menu); cb.menu = null; cb.input = null; cb.active = -1; }
+function openCombo(inp) {
+  const items = comboItems(inp.dataset.combo, inp.value);
+  if (!items.length) return closeCombo();
+  if (!cb.menu) {
+    cb.menu = document.createElement('div'); cb.menu.className = 'dd-menu combo-menu'; cb.menu.setAttribute('role', 'listbox'); document.body.appendChild(cb.menu);
+    cb.menu.addEventListener('mousedown', (ev) => { ev.preventDefault(); const it = ev.target.closest('.dd-item'); if (it) pickCombo(Number(it.dataset.i)); });
+    cb.menu.addEventListener('mousemove', (ev) => { const it = ev.target.closest('.dd-item'); if (it) markCombo(Number(it.dataset.i)); });
+  }
+  cb.input = inp; cb.items = items; cb.active = -1;
+  cb.menu.innerHTML = `<div class="combo-hint">Aus Relationships</div>` + items.map((x, i) => `<div class="dd-item" role="option" data-i="${i}">
+    ${x.img ? `<img src="${esc(safeUrl(x.img))}" alt="">` : `<i class="combo-dot"></i>`}<span>${esc(x.name)}</span><small class="muted">${esc(x.meta)}</small></div>`).join('');
+  const r = inp.getBoundingClientRect(), w = Math.max(r.width, 260);
+  cb.menu.style.minWidth = w + 'px';
+  cb.menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+  const mh = Math.min(cb.menu.scrollHeight, 320);
+  cb.menu.style.top = (window.innerHeight - r.bottom - 8 >= mh ? r.bottom + 6 : Math.max(8, r.top - mh - 6)) + 'px';
+}
+function pickCombo(i) { const x = cb.items[i]; const inp = cb.input; closeCombo(); if (x && inp) { inp.value = x.name; inp.focus(); closeCombo(); } }
+function markCombo(i) { cb.active = i; $$('.dd-item', cb.menu).forEach((el) => el.classList.toggle('active', Number(el.dataset.i) === i)); }
+document.addEventListener('focusin', (ev) => { if (ev.target.matches?.('input[data-combo]')) openCombo(ev.target); });
+document.addEventListener('input', (ev) => { if (ev.target.matches?.('input[data-combo]')) openCombo(ev.target); });
+document.addEventListener('focusout', (ev) => { if (ev.target === cb.input) setTimeout(() => { if (document.activeElement !== cb.input) closeCombo(); }, 0); });
+document.addEventListener('keydown', (ev) => {
+  if (!cb.menu || ev.target !== cb.input) return;
+  const n = cb.items.length;
+  if (ev.key === 'ArrowDown') { ev.preventDefault(); markCombo((cb.active + 1) % n); }
+  else if (ev.key === 'ArrowUp') { ev.preventDefault(); markCombo((cb.active - 1 + n) % n); }
+  else if (ev.key === 'Enter' && cb.active >= 0) { ev.preventDefault(); ev.stopPropagation(); pickCombo(cb.active); }
+  else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeCombo(); }
+}, true);
+document.addEventListener('scroll', (ev) => { if (cb.menu && !cb.menu.contains(ev.target)) closeCombo(); }, true);
+window.addEventListener('resize', closeCombo);
+window.addEventListener('hashchange', closeCombo);
+
+loadState().then((s) => { state = s; save(); route(); });
 })();
