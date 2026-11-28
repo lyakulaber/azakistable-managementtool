@@ -214,7 +214,29 @@ function seedMembers(st) {
       st.seeds.cats1 = true;
     }
     if (!st.seeds.favs1) { st.locations.forEach((l) => { if (l.status === 'Favorit') l.fav = true; }); st.seeds.favs1 = true; }
-    if (st.seeds.venue1) return st;
+// Venue vervollständigen (nur leere Felder füllen, nichts überschreiben)
+if (!st.seeds.venue2) {
+  const v = st.locations.find((l) => /^venue\b/i.test(l.name));
+  if (v) {
+    const fill = (k, val) => { if (!v[k]) v[k] = val; };
+    fill('name', 'Venue'); v.name = v.name === 'Venue' ? 'Venue – Café & Healthy Food' : v.name;
+    fill('city', 'Bielefeld');
+    fill('website', 'https://venue-coffee.de');
+    fill('instagram', '@venuecffee');
+    fill('priceInfo', 'Auf Anfrage (Event-Buchung außerhalb der Öffnungszeiten)');
+    fill('contact', 'Team Venue – über Instagram/Website anfragen');
+    v.fav = true;
+    v.notes = [
+      'Glutenfreies Café mit Healthy Food in Bielefeld-Mitte.',
+      'Öffnungszeiten: Mo–Fr 8–17, Sa 9–17, So 10–17 Uhr (Quellen weichen teils ab – bitte prüfen).',
+      'Telefon laut einem Verzeichnis: +49 176 74112344 – nicht offiziell bestätigt, bitte prüfen.',
+      'Kapazität & Preise für private Events: direkt anfragen.',
+      'Quellen: Apple Maps, neotaste.com, METRO Stories (Bild extern verlinkt).',
+    ].join('\n');
+  }
+  st.seeds.venue2 = true;
+}
+if (st.seeds.venue1) return st;
     st.seeds.venue1 = true;
     if (st.locations.some((l) => /^venue\b/i.test(l.name))) return st;
     st.locations.push({
@@ -415,7 +437,7 @@ function seedMembers(st) {
   // ====================================================================
   // Router
   // ====================================================================
-  const ui = { eventTab: 'overview', lastEvent: null, eventFilter: 'aktiv', eventSearch: '', stammTab: 'locations', partnerCat: 'alle', stammSearch: '', socialView: 'liste', stammView: (() => { try { return localStorage.getItem('azakistable.stammView') || 'cards'; } catch { return 'cards'; } })() };
+  const ui = { eventTab: 'overview', lastEvent: null, eventFilter: 'aktiv', eventSearch: '', stammTab: 'locations', partnerCat: 'alle', stammSearch: '', socialView: 'liste', stammView: (() => { try { return localStorage.getItem('azakistable.stammView2') || 'table'; } catch { return 'table'; } })() };
 
   function route() {
     const [page, id] = location.hash.replace(/^#\/?/, '').split('/');
@@ -2648,7 +2670,7 @@ ${blocks}
     'fav-filter': () => { ui.favOnly = !ui.favOnly; renderStammdaten(); },
     'view-location': (d) => viewRelation(d.id, true),
     'view-partner': (d) => viewRelation(d.id, false),
-    'stamm-view': (d) => { ui.stammView = d.v; try { localStorage.setItem('azakistable.stammView', d.v); } catch {} renderStammdaten(); },
+    'stamm-view': (d) => { ui.stammView = d.v; try { localStorage.setItem('azakistable.stammView2', d.v); } catch {} renderStammdaten(); },
     'partner-cat': (d) => { ui.partnerCat = d.c; renderStammdaten(); },
     'add-color': () => { state.brand.colors.push({ id: uid(), name: 'Neue Farbe', hex: '#CCCCCC', usage: '' }); save(); renderCI(); },
     'del-color': (d) => { state.brand.colors = state.brand.colors.filter((x) => x.id !== d.id); save(); renderCI(); },
