@@ -151,7 +151,18 @@
         if (Array.isArray(old) && old.length) s.events = old.map(migrateV1);
       } catch {}
     }
-    return seedNewsletter(seedVenue(seedPosts(seedFlower(seedBielefeld(normalizeState(s))))));
+    return seedFlowerMood(seedNewsletter(seedVenue(seedPosts(seedFlower(seedBielefeld(normalizeState(s)))))));
+  }
+
+  // Einmalig: Moodboard-Bilder für „Flower & Connect Event“ (erstes Bild = Titelbild)
+  function seedFlowerMood(st) {
+    if (st.seeds.flowerMood1) return st;
+    st.seeds.flowerMood1 = true;
+    const ev = st.events.find((e) => /flower\s*&\s*connect/i.test(e.title));
+    if (!ev) return st;
+    const imgs = [1, 2, 3, 4, 5, 6].map((n) => `assets/brand/flower-0${n}.jpg`).filter((src) => !ev.mood.some((m) => m.src === src));
+    ev.mood = [...imgs.map((src) => ({ id: uid(), src, caption: '' })), ...ev.mood];
+    return st;
   }
 
   // Einmalig: Beispiel-Newsletter (Event-Einladung), damit der Baukasten gefüllt ist
