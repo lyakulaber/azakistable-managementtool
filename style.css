@@ -910,3 +910,4 @@ select:focus, select:focus-visible { border-color: transparent; outline: none; b
 /* Leere Post-Felder: Moodboard-Bilder als Platzhalter */
 .thumb.filler { opacity: .55; filter: grayscale(.2); transition: opacity .15s; }
 .thumb.filler:hover { opacity: 1; filter: none; }
+.plan-tile { background-position: center 55%; }
