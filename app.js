@@ -207,12 +207,13 @@ function seedMembers(st) {
       st.partners.forEach((p) => { if (map[p.category]) p.category = map[p.category]; });
       st.seeds.cats1 = true;
     }
+    if (!st.seeds.favs1) { st.locations.forEach((l) => { if (l.status === 'Favorit') l.fav = true; }); st.seeds.favs1 = true; }
     if (st.seeds.venue1) return st;
     st.seeds.venue1 = true;
     if (st.locations.some((l) => /^venue\b/i.test(l.name))) return st;
     st.locations.push({
       id: uid(), name: 'Venue', address: 'Klosterplatz 5, 33602 Bielefeld', capacity: '', priceInfo: '',
-      contact: '', phone: '', email: '', website: '', instagram: '', status: 'Favorit',
+      contact: '', phone: '', email: '', website: '', instagram: '', status: 'Favorit', fav: true,
       image: 'https://assets.neotaste.com/restaurants/ead86361-7825-4414-83ee-38e3c428ec09/images/1d646f15-3b68-4512-a5d9-ea79619ca4f1.jpeg?format=auto&width=0&height=800',
       notes: 'Café & Healthy Food in Bielefeld-Mitte. Öffnungszeiten: Mo–Fr 8–17, Sa 9–17, So 10–17 Uhr. Für Events außerhalb der Öffnungszeiten anfragen. Quelle: neotaste.com (Bild extern verlinkt).',
     });
@@ -1411,6 +1412,7 @@ function seedMembers(st) {
     </div>`;
   };
 
+  const starSvg = '<svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>';
   // Einheitliche Card für Locations und Partner
   function relCard(x, isLoc) {
     const used = isLoc ? state.events.filter((e) => e.locationId === x.id) : state.events.filter((e) => e.costs.some((c) => c.partnerId === x.id));
@@ -1425,7 +1427,9 @@ function seedMembers(st) {
       iconRow('phone', x.phone ? esc(x.phone) : ''),
     ];
     return `<div class="card entity rel-card" data-a="${isLoc ? 'view-location' : 'view-partner'}" data-id="${x.id}" tabindex="0">
-      <div class="card-img" style="background-image:url('${esc(safeUrl(x.image) || pickImage(x.id))}')"></div>
+      <div class="card-img" style="background-image:url('${esc(safeUrl(x.image) || pickImage(x.id))}')">
+        <button class="fav-btn ${x.fav ? 'on' : ''}" data-a="toggle-fav" data-kind="${isLoc ? 'loc' : 'par'}" data-id="${x.id}" title="${x.fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten'}" aria-label="${x.fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}" aria-pressed="${x.fav ? 'true' : 'false'}">${starSvg}</button>
+      </div>
       <div class="chip-row">${chip}</div>
       <h3 class="card-title">${esc(x.name)}</h3>
       <div class="card-sub">${used.length ? (isLoc ? 'Genutzt für: ' : 'Gebucht für: ') + used.map((e) => esc(e.title)).join(', ') : (isLoc ? 'Location' : 'Partner')}</div>
@@ -1479,7 +1483,7 @@ function seedMembers(st) {
 
   function renderStammdaten() {
     const q = ui.stammSearch.trim().toLowerCase();
-    const match = (x) => !q || Object.values(x).some((v) => typeof v === 'string' && !v.startsWith('data:') && v.toLowerCase().includes(q));
+    const match = (x) => (!ui.favOnly || x.fav) && (!q || Object.values(x).some((v) => typeof v === 'string' && !v.startsWith('data:') && v.toLowerCase().includes(q)));
     const isLoc = ui.stammTab === 'locations';
     let content;
     if (isLoc) {
@@ -1506,7 +1510,7 @@ function seedMembers(st) {
         content = `<div class="rr-wrap"><div class="rr-head rr-loc"><span></span><span>Name</span><span>Stadt</span><span>Adresse</span><span>Kapazität</span><span>Ansprechpartner:in</span><span>Website</span><span></span></div>
           <div class="rr-list">${list.map((l) => `<div class="rr rr-loc" data-a="view-location" data-id="${l.id}" tabindex="0">
             ${thumb(l)}
-            <div class="rr-name"><strong class="ellipsis">${esc(l.name)}</strong>${badge(l.status, LOC_STATUS_CLS[l.status])}</div>
+            <div class="rr-name"><strong class="ellipsis">${l.fav ? '<span class="fav-mini">★</span> ' : ''}${esc(l.name)}</strong>${badge(l.status, LOC_STATUS_CLS[l.status])}</div>
             <div>${esc(cityOf(l)) || dash}</div>
             <div class="ellipsis">${esc(l.address) || dash}</div>
             <div>${l.capacity ? 'bis ' + esc(l.capacity) : dash}</div>
@@ -1521,7 +1525,7 @@ function seedMembers(st) {
           <div class="rr-wrap"><div class="rr-head rr-par"><span></span><span>Unternehmen</span><span>Bewertung</span><span>Ansprechpartner:in</span><span>Telefon</span><span>E-Mail</span><span>Website</span><span></span></div>
           <div class="rr-list">${list.map((p) => `<div class="rr rr-par" data-a="view-partner" data-id="${p.id}" tabindex="0">
             ${thumb(p)}
-            <div class="rr-name"><strong class="ellipsis">${esc(p.name)}</strong>${badge(p.category, 'rose')}</div>
+            <div class="rr-name"><strong class="ellipsis">${p.fav ? '<span class="fav-mini">★</span> ' : ''}${esc(p.name)}</strong>${badge(p.category, 'rose')}</div>
             <div class="stars">${num(p.rating) ? '★'.repeat(num(p.rating)) : dash}</div>
             <div class="ellipsis">${esc(p.contact) || dash}</div>
             <div class="ellipsis">${esc(p.phone) || dash}</div>
@@ -1544,6 +1548,7 @@ function seedMembers(st) {
         <div class="tabs" style="margin:0">
           <button data-a="stamm-tab" data-tab="locations" class="${isLoc ? 'active' : ''}">Locations · ${state.locations.length}</button>
           <button data-a="stamm-tab" data-tab="partners" class="${!isLoc ? 'active' : ''}">Partner & Dienstleister · ${state.partners.length}</button>
+          <button data-a="fav-filter" class="fav-chip ${ui.favOnly ? 'active' : ''}" aria-pressed="${ui.favOnly ? 'true' : 'false'}">${starSvg}Favoriten · ${(isLoc ? state.locations : state.partners).filter((x) => x.fav).length}</button>
         </div>
         <div class="tabs-right">${cityFilter}<div class="segmented" role="group" aria-label="Ansicht">
           <button data-a="stamm-view" data-v="cards" class="${ui.stammView !== 'table' ? 'active' : ''}" title="Kachel-Ansicht">Cards</button>
@@ -2619,6 +2624,8 @@ ${blocks}
     'new-graphic': () => editGraphic(currentEvent(), null),
     'edit-graphic': (d) => editGraphic(currentEvent(), d.id),
     'open-graphic': (d) => { const g = currentEvent()?.graphics.find((x) => x.id === d.id); if (g?.file) openDataUrl(g.file); },
+    'toggle-fav': (d) => { const x = d.kind === 'loc' ? locById(d.id) : partnerById(d.id); if (!x) return; x.fav = !x.fav; save(); renderStammdaten(); toast(x.fav ? 'Zu Favoriten hinzugefügt' : 'Aus Favoriten entfernt'); },
+    'fav-filter': () => { ui.favOnly = !ui.favOnly; renderStammdaten(); },
     'view-location': (d) => viewRelation(d.id, true),
     'view-partner': (d) => viewRelation(d.id, false),
     'stamm-view': (d) => { ui.stammView = d.v; try { localStorage.setItem('azakistable.stammView', d.v); } catch {} renderStammdaten(); },
