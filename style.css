@@ -514,3 +514,29 @@ table.rows tbody tr:hover { background: var(--surface-2); }
 .kmove { display: flex; justify-content: space-between; margin: 0 -.35rem; }
 .kempty { border: 1.5px dashed #D9D6CE; border-radius: 14px; padding: 1.2rem; text-align: center; color: var(--muted); font-size: .85rem; }
 .kadd input { background: var(--surface); }
+
+/* ---------- Filter als Pillen, Suche als Pille ---------- */
+.segmented { background: transparent; padding: 0; gap: 6px; border-radius: 0; }
+.segmented button {
+  border-radius: 999px; padding: .45rem 1rem; background: var(--surface); color: var(--text); font-weight: 500;
+}
+.segmented button:hover { background: #F7F6F3; }
+.segmented button.active { background: var(--btn); color: var(--btn-text); box-shadow: none; }
+.toolbar select, .tile-head select {
+  border-radius: 999px; padding: .45rem 2.2rem .45rem 1rem; background-color: var(--surface);
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232B2B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .9rem center;
+}
+.tile-head select { background-color: var(--surface-2); }
+.toolbar input[type=search], input[type=search] { border-radius: 999px; padding: .55rem 1.1rem .55rem 2.4rem; background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%2386827A' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: .95rem center;
+}
+
+/* ---------- Bilder in Cards: 4px Abstand, abgerundet ---------- */
+.event-card .cover { margin: 4px 4px 0; border-radius: 12px; }
+.card-img {
+  height: 150px; border-radius: 12px; background: var(--surface-2) center / cover no-repeat;
+  margin: calc(-1.15rem + 4px) calc(-1.25rem + 4px) .35rem;
+}
