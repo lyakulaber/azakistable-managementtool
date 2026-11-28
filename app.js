@@ -296,6 +296,12 @@ if (st.seeds.venue1) return st;
 
   // Einmalig: recherchierte Locations in Bielefeld (Daten bitte vor Ort prüfen)
 function seedBielefeld(st) {
+  // Website-Link: Landingpage
+  if (!st.seeds.website1) {
+    st.settings = st.settings || {};
+    st.settings.websiteUrl = 'https://lyakulaber.github.io/azakistable-landingpage/index.html#top';
+    st.seeds.website1 = true;
+  }
   // ánnas deli (Daten: Instagram, Impressum, Presse; Stand 28.11.2026)
   if (!st.seeds.annas1) {
     if (!st.locations.some((l) => /[aá]nnas deli/i.test(l.name))) {
