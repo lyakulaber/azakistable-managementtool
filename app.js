@@ -151,7 +151,7 @@
         if (Array.isArray(old) && old.length) s.events = old.map(migrateV1);
       } catch {}
     }
-    return seedFlowerMood(seedNewsletter(seedVenue(seedPosts(seedFlower(seedBielefeld(normalizeState(s)))))));
+    return seedMembers(seedFlowerMood(seedNewsletter(seedVenue(seedPosts(seedFlower(seedBielefeld(normalizeState(s))))))));
   }
 
   // Einmalig: Moodboard-Bilder für „Flower & Connect Event“ (erstes Bild = Titelbild)
@@ -164,6 +164,22 @@
     ev.mood = [...imgs.map((src) => ({ id: uid(), src, caption: '' })), ...ev.mood];
     return st;
   }
+
+// Einmalig: Beispiel-Mitglieder (erfundene Daten, @example.com) für die Community-Übersicht
+function seedMembers(st) {
+  if (st.seeds.members1) return st;
+  st.seeds.members1 = true;
+  if (st.members.length) return st;
+  [
+    ['Lena', 'Beispiel', 29, '@lena.beispiel'], ['Mira', 'Muster', 34, '@mira.muster'], ['Sofia', 'Probe', 27, '@sofia.probe'],
+    ['Jonas', 'Beispiel', 31, '@jonas.beispiel'], ['Aylin', 'Muster', 25, '@aylin.muster'], ['Clara', 'Test', 38, ''],
+    ['Nora', 'Probe', 30, '@nora.probe'], ['Elif', 'Beispiel', 28, '@elif.beispiel'],
+  ].forEach(([first, last, age, insta]) => st.members.push({
+    id: uid(), first, last, age: String(age), insta, email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
+    since: today(), newsletter: true, notes: 'Beispiel-Person – kannst du löschen.',
+  }));
+  return st;
+}
 
   // Einmalig: Beispiel-Newsletter (Event-Einladung), damit der Baukasten gefüllt ist
   function seedNewsletter(st) {
