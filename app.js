@@ -257,6 +257,7 @@
     if (window.matchMedia('(max-width: 860px)').matches) { document.body.classList.remove('menu-open'); return; }
     const c = document.body.classList.toggle('collapsed');
     try { localStorage.setItem('azakistable.collapsed', c ? '1' : '0'); } catch {}
+    $('#collapseBtn').blur(); // sonst bleibt das Symbol statt des Logos sichtbar
   });
   $('#scrim').addEventListener('click', () => document.body.classList.remove('menu-open'));
 
@@ -336,7 +337,8 @@
     const t = today();
     const active = state.events.filter(isActive);
     const upcoming = active.filter((e) => e.date && e.date >= t).sort(byDate);
-    const next = upcoming[0];
+    const next = upcoming[0] || [...active].sort(byDate)[0];
+    const after = upcoming[1];
     const tasks = [];
     active.forEach((e) => e.tasks.forEach((k) => { if (!k.done) tasks.push({ e, k }); }));
     tasks.sort((a, b) => (a.k.due || '9999').localeCompare(b.k.due || '9999'));
@@ -346,62 +348,109 @@
     const hello = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
     const budget = active.reduce((s, e) => s + num(e.budget), 0);
     const planned = active.reduce((s, e) => s + plannedCosts(e), 0);
+    const bg = (src) => src ? `background-image:url('${esc(safeUrl(src))}')` : '';
+
+    // Fortschritt des nächsten Events (erledigte Aufgaben)
+    const nTotal = next ? next.tasks.length : 0;
+    const nDone = next ? nTotal - openTasks(next) : 0;
+    const pct = nTotal ? Math.round((nDone / nTotal) * 100) : 0;
+    const C = 2 * Math.PI * 54;
+    const days = next?.date ? daysUntil(next.date) : null;
+    const when = days === null ? 'Datum offen' : days === 0 ? 'Heute' : days < 0 ? 'vorbei' : days === 1 ? 'Morgen' : `in ${days} Tagen`;
+
+    const lead = [
+      `${active.length} ${active.length === 1 ? 'Event' : 'Events'} in Planung`,
+      `${tasks.length} offene ${tasks.length === 1 ? 'Aufgabe' : 'Aufgaben'}`,
+      posts14 ? `${posts14} ${posts14 === 1 ? 'Post' : 'Posts'} in den nächsten 14 Tagen` : '',
+    ].filter(Boolean);
 
     app.innerHTML = `
-      <div class="page-head">
-        <div><h1>${hello} ✦</h1><p>${fmtLong(t)}</p></div>
-        <div class="actions"><button class="btn" data-a="new-post">+ Post planen</button><button class="btn primary" data-a="new-event">+ Neues Event</button></div>
-      </div>
-      <div class="stats">
-        <div class="card stat"><div class="num">${active.length}</div><div class="label">Events in Planung</div></div>
-        <div class="card stat"><div class="num">${next ? (daysUntil(next.date) === 0 ? 'Heute' : daysUntil(next.date) + ' T.') : '–'}</div><div class="label">${next ? 'bis ' + esc(next.title) : 'Kein Termin geplant'}</div></div>
-        <div class="card stat"><div class="num">${tasks.length}</div><div class="label">Offene Aufgaben</div></div>
-        <div class="card stat"><div class="num">${posts14}</div><div class="label">Posts in den nächsten 14 Tagen</div></div>
-      </div>
-      <div class="grid main-side">
-        <div class="stack">
-          <section class="card">
-            <div class="card-head"><h2>Nächste Events</h2><a class="small muted" href="#/events">Alle ansehen →</a></div>
-            ${upcoming.length ? `<ul class="list">${upcoming.slice(0, 5).map((e) => {
-              const d = parseIso(e.date);
-              return `<li><div class="date"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
-                <a class="grow" href="#/event/${e.id}"><div class="ellipsis"><strong>${esc(e.title)}</strong></div>
-                <div class="small muted ellipsis">${[e.start && e.start + ' Uhr', locationName(e), expectedGuests(e) ? expectedGuests(e) + ' Gäste' : ''].filter(Boolean).map(esc).join(' · ')}</div></a>
-                ${badge(e.status, EVENT_STATUS_CLS[e.status])}</li>`;
-            }).join('')}</ul>` : `<div class="empty">Noch keine kommenden Events.<br><br><button class="btn primary" data-a="new-event">+ Event anlegen</button></div>`}
-          </section>
-          <section class="card">
-            <div class="card-head"><h2>Offene Aufgaben</h2></div>
-            ${tasks.length ? `<ul class="list">${tasks.slice(0, 8).map(({ e, k }) => `
-              <li><input type="checkbox" data-a="done-task" data-e="${e.id}" data-t="${k.id}" aria-label="Erledigt">
-                <div class="grow"><div class="ellipsis">${esc(k.text)}</div>
-                <a class="small muted" href="#/event/${e.id}">${esc(e.title)}</a>${k.due ? ` <span class="small ${k.due < t ? 'overdue' : 'muted'}">· ${k.due < t ? 'überfällig ' : 'fällig '}${fmtShort(k.due)}</span>` : ''}</div></li>`).join('')}</ul>`
-              : '<div class="empty">Alles erledigt ✓</div>'}
-          </section>
-        </div>
-        <div class="stack">
-          <section class="card">
-            <div class="card-head"><h2>Nächste Posts</h2><a class="small muted" href="#/social">Social Media →</a></div>
-            ${posts.length ? `<ul class="list">${posts.slice(0, 4).map((p) => `
-              <li class="post-row" data-a="edit-post" data-id="${p.id}"><div class="post-thumb" style="${p.image ? `background-image:url('${esc(safeUrl(p.image))}')` : ''}"></div>
-              <div class="grow"><div class="ellipsis">${esc(p.caption || 'Ohne Text')}</div><div class="small muted">${p.date ? fmtShort(p.date) : 'Ohne Datum'} · ${esc(p.format)}</div></div>
-              ${badge(p.status, POST_STATUS_CLS[p.status])}</li>`).join('')}</ul>`
-              : '<div class="empty">Noch keine Posts geplant.</div>'}
-          </section>
-          <section class="card">
-            <h2>Budget aktive Events</h2>
-            <div class="kv" style="margin:0 0 .75rem"><div><div class="k muted small">Budget</div><div class="v" style="font-weight:600;font-size:1.2rem">${eur(budget)}</div></div>
-            <div><div class="k muted small">Verplant</div><div style="font-weight:600;font-size:1.2rem" class="${budget && planned > budget ? 'neg' : ''}">${eur(planned)}</div></div></div>
-            <div class="progress ${budget && planned > budget ? 'over' : ''}"><div style="width:${budget ? Math.min(100, (planned / budget) * 100) : 0}%"></div></div>
-          </section>
-          <section class="card">
-            <h2>Stammdaten</h2>
-            <ul class="list">
-              <li><span class="grow">Locations</span><a class="btn sm" href="#/stammdaten" data-a="stamm-tab" data-tab="locations">${state.locations.length}</a></li>
-              <li><span class="grow">Partner & Dienstleister</span><a class="btn sm" href="#/stammdaten" data-a="stamm-tab" data-tab="partners">${state.partners.length}</a></li>
-            </ul>
-          </section>
-        </div>
+      <div class="bento">
+        <section class="tile hero">
+          <div class="hero-top">
+            <span class="pill">${fmtLong(t)}</span>
+            <button class="round" data-a="new-post" title="Post planen" aria-label="Post planen">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>
+            </button>
+          </div>
+          <h1 class="display">${hello}.</h1>
+          <p class="lead">${lead.slice(0, -1).join(', ')}${lead.length > 1 ? ' und ' : ''}${lead[lead.length - 1]}.</p>
+          <div class="chips">
+            <a class="pill" href="#/events">Eventplanung</a>
+            <a class="pill" href="#/stammdaten">Stammdaten</a>
+            <a class="pill" href="#/ci">CI & Brand</a>
+            <a class="pill" href="#/social">Social Media</a>
+          </div>
+          <div class="hero-bottom">
+            ${after ? `<a class="mini" href="#/event/${after.id}" style="${bg(after.mood[0]?.src)}">
+                <span class="pill">Danach</span>
+                <span class="mini-foot"><span><strong>${esc(after.title)}</strong><br>${fmtShort(after.date)}${after.start ? ' · ' + esc(after.start) : ''}</span><span class="round sm">↗</span></span>
+              </a>`
+              : `<button class="mini" data-a="new-event">
+                <span class="pill">Idee?</span>
+                <span class="mini-foot"><span><strong>Nächstes Event planen</strong></span><span class="round sm">+</span></span>
+              </button>`}
+            <div class="cta"><span>neues<br>Event</span><button class="round dark big" data-a="new-event" aria-label="Neues Event">+</button></div>
+          </div>
+        </section>
+
+        ${next ? `<a class="tile photo" href="#/event/${next.id}" style="${bg(next.mood[0]?.src)}">
+            <div class="photo-top"><span class="glass">Nächstes Event.</span><span class="glass round-glass">↗</span></div>
+            <div class="photo-bottom">
+              <div class="photo-info">
+                <div class="small">${esc(when)}</div>
+                <div class="photo-title">${esc(next.title)}</div>
+                <div class="small">${[next.date ? fmtLong(next.date) : '', next.start ? next.start + ' Uhr' : '', locationName(next)].filter(Boolean).map(esc).join(' · ')}</div>
+              </div>
+              <div class="ring" title="${nDone} von ${nTotal} Aufgaben erledigt">
+                <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="track"/><circle cx="60" cy="60" r="54" class="bar" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/></svg>
+                <div class="val"><b>${pct}%</b><span>vorbereitet</span></div>
+              </div>
+            </div>
+          </a>`
+          : `<button class="tile photo" data-a="new-event">
+            <div class="photo-top"><span class="glass">Nächstes Event.</span></div>
+            <div class="photo-bottom"><div class="photo-info"><div class="photo-title">Noch nichts geplant.</div><div class="small">Klick hier, um dein nächstes Event anzulegen.</div></div></div>
+          </button>`}
+
+        <section class="tile tasks">
+          <div class="tile-head"><h2 class="tile-title">Aufgaben.</h2><span class="pill">${tasks.length} offen</span></div>
+          ${tasks.length ? `<ul class="list compact">${tasks.slice(0, 5).map(({ e, k }) => `
+            <li><input type="checkbox" data-a="done-task" data-e="${e.id}" data-t="${k.id}" aria-label="Erledigt">
+              <div class="grow"><div class="ellipsis">${esc(k.text)}</div>
+              <div class="small muted ellipsis">${k.due ? `<span class="${k.due < t ? 'overdue' : ''}">${fmtShort(k.due)}</span> · ` : ''}${esc(e.title)}</div></div></li>`).join('')}</ul>`
+            : '<p class="muted">Alles erledigt ✓</p>'}
+        </section>
+
+        <section class="tile posts">
+          <div class="tile-head"><a class="round" href="#/social" aria-label="Social Media">↗</a><button class="round" data-a="new-post" aria-label="Post planen">+</button></div>
+          <div class="thumbs">${[0, 1, 2, 3, 4, 5].map((i) => {
+            const p = posts[i];
+            return p ? `<button class="thumb" data-a="edit-post" data-id="${p.id}" style="${bg(p.image)}" title="${esc((p.date ? fmtShort(p.date) + ' · ' : '') + (p.caption || p.format))}"></button>` : '<span class="thumb empty"></span>';
+          }).join('')}</div>
+          <div class="posts-foot">
+            <div class="big-text">${posts.length} ${posts.length === 1 ? 'Post' : 'Posts'}.</div>
+            <div class="small muted">${posts[0] ? 'Nächster: ' + (posts[0].date ? fmtShort(posts[0].date) : 'ohne Datum') + ' · ' + esc(posts[0].format) : 'Noch nichts geplant'}</div>
+          </div>
+        </section>
+
+        <section class="tile upcoming">
+          <div class="tile-head"><h2 class="tile-title">Kommende Events.</h2><a class="pill" href="#/events">Alle ansehen</a></div>
+          ${upcoming.length ? `<ul class="list">${upcoming.slice(0, 5).map((e) => {
+            const d = parseIso(e.date);
+            return `<li><div class="date"><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
+              <a class="grow" href="#/event/${e.id}"><div class="ellipsis"><strong>${esc(e.title)}</strong></div>
+              <div class="small muted ellipsis">${[e.start && e.start + ' Uhr', locationName(e), expectedGuests(e) ? expectedGuests(e) + ' Gäste' : ''].filter(Boolean).map(esc).join(' · ')}</div></a>
+              ${badge(e.status, EVENT_STATUS_CLS[e.status])}</li>`;
+          }).join('')}</ul>` : '<p class="muted">Noch keine Events mit Datum.</p>'}
+        </section>
+
+        <section class="tile budget">
+          <h2 class="tile-title">Budget.</h2>
+          <div class="big-text ${budget && planned > budget ? 'neg' : ''}">${eur(planned)}</div>
+          <div class="small muted">verplant von ${eur(budget)} (aktive Events)</div>
+          <div class="progress ${budget && planned > budget ? 'over' : ''}" style="flex:none;margin-top:auto"><div style="width:${budget ? Math.min(100, (planned / budget) * 100) : 0}%"></div></div>
+        </section>
       </div>`;
   }
 
