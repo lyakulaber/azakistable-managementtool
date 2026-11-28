@@ -405,10 +405,77 @@
 
   // ====================================================================
   // Modal-Formular
+  // Medienfeld: große Vorschau oben, Mini-Vorschauen + Plus-Kachel (Bilder & Videos)
+  function videoPoster(dataUrl) {
+    return new Promise((resolve) => {
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = dataUrl;
+      const done = (val) => { resolve(val); v.removeAttribute('src'); v.load(); };
+      v.addEventListener('loadeddata', () => { try { v.currentTime = Math.min(0.3, (v.duration || 1) / 3); } catch { done(''); } }, { once: true });
+      v.addEventListener('seeked', () => {
+        try {
+          const s = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight));
+          const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); done(c.toDataURL('image/jpeg', .8));
+        } catch { done(''); }
+      }, { once: true });
+      v.addEventListener('error', () => done(''), { once: true });
+      setTimeout(() => done(''), 6000);
+    });
+  }
+  function setupMediaField(wrap) {
+    const hidden = $('input[type=hidden]', wrap), file = $('[data-media-file]', wrap);
+    const stage = $('.media-stage', wrap), strip = $('.media-strip', wrap);
+    let items = []; try { items = JSON.parse(hidden.value || '[]'); } catch {}
+    let active = 0;
+    const plusSvg = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+    const sync = () => { hidden.value = JSON.stringify(items); };
+    const render = () => {
+      active = Math.min(active, Math.max(0, items.length - 1));
+      const it = items[active];
+      stage.innerHTML = it
+        ? `${it.type === 'video' ? `<video src="${it.src}" ${it.poster ? `poster="${it.poster}"` : ''} controls playsinline></video>` : `<img src="${esc(safeUrl(it.src))}" alt="">`}
+           <span class="media-count">${active + 1} / ${items.length}${it.type === 'video' ? ' · Video' : ''}</span>
+           <div class="media-tools">
+             ${active > 0 ? '<button type="button" class="round sm" data-m-act="left" title="Nach vorne" aria-label="Nach vorne">←</button>' : ''}
+             ${active < items.length - 1 ? '<button type="button" class="round sm" data-m-act="right" title="Nach hinten" aria-label="Nach hinten">→</button>' : ''}
+             <button type="button" class="round sm" data-m-act="del" title="Entfernen" aria-label="Entfernen">✕</button>
+           </div>`
+        : `<button type="button" class="media-empty" data-m-act="add">${plusSvg}<span>Bilder oder Video hinzufügen</span><small>Mehrere auswählen für ein Karussell</small></button>`;
+      strip.innerHTML = items.map((m, i) => `<button type="button" class="media-thumb ${i === active ? 'active' : ''}" data-m-i="${i}" style="background-image:url('${esc(m.type === 'video' ? (m.poster || '') : safeUrl(m.src))}')">${m.type === 'video' ? '<span>▶</span>' : ''}</button>`).join('')
+        + (items.length ? `<button type="button" class="media-thumb add" data-m-act="add" title="Hinzufügen" aria-label="Bilder oder Video hinzufügen">${plusSvg}</button>` : '');
+    };
+    wrap.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-m-act], [data-m-i]'); if (!b) return;
+      ev.preventDefault();
+      if (b.dataset.mI !== undefined) { active = Number(b.dataset.mI); return render(); }
+      const act = b.dataset.mAct;
+      if (act === 'add') return file.click();
+      if (act === 'del') { items.splice(active, 1); sync(); return render(); }
+      const to = act === 'left' ? active - 1 : active + 1;
+      [items[active], items[to]] = [items[to], items[active]]; active = to; sync(); render();
+    });
+    file.addEventListener('change', async () => {
+      const files = [...file.files]; file.value = '';
+      for (const f of files) {
+        if (f.type.startsWith('image/')) items.push({ type: 'image', src: await fileToDataUrl(f, 1600, .85) });
+        else if (f.type.startsWith('video/')) {
+          if (f.size > 40 * 1024 * 1024) { toast(`${f.name} ist größer als 40 MB`); continue; }
+          toast('Video wird geladen …');
+          const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+          items.push({ type: 'video', src, poster: await videoPoster(src) });
+        }
+      }
+      active = Math.max(0, items.length - 1); sync(); render();
+    });
+    render();
+  }
+
   // ====================================================================
   const modal = $('#modal');
-  function openForm({ title, fields, values = {}, onSave, onDelete, saveLabel = 'Speichern', drawer = false }) {
+  function openForm({ title, fields, values = {}, onSave, onDelete, saveLabel = 'Speichern', drawer = false, variant = '' }) {
     modal.classList.toggle('drawer', drawer);
+    modal.classList.toggle('post-dialog', variant === 'post');
     const v = { ...values };
     const field = (f) => {
       const val = v[f.name] ?? '';
@@ -421,6 +488,13 @@
           <input type="file" accept="application/pdf,image/*" data-doc="${f.name}">
           <input type="hidden" name="${f.name}" value="${esc(val)}"><input type="hidden" name="${f.name}Name" value="${esc(v[f.name + 'Name'] || '')}">
           <div class="small muted" data-docname>${v[f.name + 'Name'] ? 'Datei: ' + esc(v[f.name + 'Name']) : 'Noch keine Datei'}</div></div>`;
+      else if (f.type === 'chips') return `<div class="${cls}"><span>${esc(f.label)}</span>
+          <div class="segmented chip-field" data-chips="${f.name}">${f.options.map((o) => `<button type="button" data-v="${esc(o)}" class="${o === val ? 'active' : ''}">${esc(o)}</button>`).join('')}</div>
+          <input type="hidden" name="${f.name}" value="${esc(val)}"></div>`;
+      else if (f.type === 'media') return `<div class="${cls} media-field" data-media="${f.name}">
+          <input type="hidden" name="${f.name}" value="${esc(JSON.stringify(Array.isArray(val) ? val : []))}">
+          <input type="file" accept="image/*,video/*" multiple class="hidden" data-media-file>
+          <div class="media-stage"></div><div class="media-strip"></div></div>`;
       else input = `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(val)}" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.min !== undefined ? `min="${f.min}"` : ''}>`;
       return `<label class="${cls}">${esc(f.label)}${input}</label>`;
     };
@@ -435,6 +509,13 @@
         </div>
       </form>`;
     const form = $('form', modal);
+    $$('.media-field', form).forEach(setupMediaField);
+    $$('.chip-field', form).forEach((g) => g.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button[data-v]'); if (!b) return;
+      $$('button', g).forEach((x) => x.classList.toggle('active', x === b));
+      const h = form.elements[g.dataset.chips]; h.value = b.dataset.v;
+      h.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
     $$('[data-file]', form).forEach((inp) => inp.addEventListener('change', async () => {
       const file = inp.files[0]; if (!file) return;
       const data = await fileToDataUrl(file, 1200);
@@ -1440,28 +1521,49 @@
   // ====================================================================
   // Social Media
   // ====================================================================
+  const postMedia = (p) => Array.isArray(p.media) && p.media.length ? p.media : (p.image ? [{ type: 'image', src: p.image }] : []);
+
   function editPost(id, preset = {}) {
     const p = id ? state.social.posts.find((x) => x.id === id) : null;
     openForm({
       title: p ? 'Post bearbeiten' : 'Neuen Post planen',
       fields: [
+        { name: 'media', label: 'Medien', type: 'media', full: true },
+        { name: 'format', label: 'Format', type: 'chips', options: POST_FORMATS, full: true },
+        { name: 'status', label: 'Status', type: 'chips', options: POST_STATUS, full: true },
         { name: 'date', label: 'Datum', type: 'date' },
         { name: 'time', label: 'Uhrzeit', type: 'time' },
-        { name: 'format', label: 'Format', type: 'select', options: POST_FORMATS },
-        { name: 'status', label: 'Status', type: 'select', options: POST_STATUS },
         { name: 'eventId', label: 'Zu Event (optional)', type: 'select', options: [['', '–'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])], full: true },
-        { name: 'image', label: 'Bild / Cover', type: 'image', full: true },
         { name: 'caption', label: 'Caption', type: 'textarea', rows: 5, full: true },
         { name: 'hashtags', label: 'Hashtags', type: 'textarea', rows: 2, full: true },
         { name: 'notes', label: 'Interne Notizen', type: 'textarea', rows: 2, full: true, placeholder: 'Shotlist, Musik, Kooperation …' },
       ],
-      values: p || { format: 'Post', status: 'Idee', date: today(), time: '18:00', hashtags: state.brand.hashtags, ...preset },
+      values: p ? { ...p, media: postMedia(p) } : { format: 'Post', status: 'Idee', date: today(), time: '18:00', hashtags: state.brand.hashtags, media: [], ...preset },
       onSave: (d) => {
+        try { d.media = JSON.parse(d.media || '[]'); } catch { d.media = []; }
+        const first = d.media[0];
+        d.image = first ? (first.type === 'video' ? first.poster || '' : first.src) : '';
+        if (d.media.length > 1 && d.format === 'Post') d.format = 'Karussell';
+        if (first?.type === 'video' && d.format === 'Post') d.format = 'Reel';
         if (p) Object.assign(p, d); else state.social.posts.push({ id: uid(), ...d });
         save(); route(); toast('Post gespeichert');
       },
       onDelete: p ? () => { state.social.posts = state.social.posts.filter((x) => x.id !== p.id); save(); route(); toast('Post gelöscht'); } : null,
+      variant: 'post',
     });
+    // Interaktiv: Seitenverhältnis der Vorschau folgt dem Format, Zeichenzähler für Caption & Hashtags
+    const form = $('form', modal);
+    const stage = $('.media-stage', form);
+    const setAspect = () => { stage.dataset.format = form.elements.format.value; };
+    form.elements.format.addEventListener('change', setAspect); setAspect();
+    const counter = (name, max, unit, count) => {
+      const el = form.elements[name]; const out = document.createElement('div'); out.className = 'char-count';
+      el.after(out);
+      const upd = () => { const n = count(el.value); out.textContent = `${n} / ${max} ${unit}`; out.classList.toggle('over', n > max); };
+      el.addEventListener('input', upd); upd();
+    };
+    counter('caption', 2200, 'Zeichen', (v) => v.length);
+    counter('hashtags', 30, 'Hashtags', (v) => (v.match(/#[\p{L}\p{N}_]+/gu) || []).length);
   }
 
   function renderSocial() {
