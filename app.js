@@ -1203,7 +1203,7 @@ function seedMembers(st) {
         <span class="bk-note">${budget ? `${Math.round((used / budget) * 100)} % des Budgets verplant` : 'Trag oben ein Budget ein – dann rechnet alles automatisch mit.'}</span>
       </section>
       ${rowCards({
-        key: 'cost', cols, groups, active: ui.rcActive, addLabel: 'Posten hinzufügen', head: false, addTitle: 'Positionen',
+        key: 'cost', cols, groups, active: ui.rcActive, addLabel: 'Posten hinzufügen', head: false, addTitle: '',
         extraHead: e.costs.length === 0 ? `<button class="btn sm" data-a="cost-template" data-id="${e.id}">Typische Posten</button>` : '',
         empty: 'Noch keine Kosten geplant – mit <strong>+</strong> eine Position anlegen.',
         totalHtml: `<span>Gesamt</span>
