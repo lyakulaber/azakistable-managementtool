@@ -2630,7 +2630,7 @@ ${blocks}
     ];
     app.innerHTML = `
       <div class="page-head"><div><h1>Community</h1></div>
-        <div class="actions"><label class="btn">CSV importieren<input type="file" accept=".csv,text/csv,text/plain" id="memberCsv" class="hidden"></label></div>
+        <div class="actions"><button class="btn" data-a="sync-signups" title="Neue Newsletter-Anmeldungen von der Landingpage übernehmen">Anmeldungen abrufen</button><label class="btn">CSV importieren<input type="file" accept=".csv,text/csv,text/plain" id="memberCsv" class="hidden"></label></div>
       </div>
       <div class="stat-row">
         <div class="tile"><div class="small muted">Mitglieder</div><div class="big-text">${state.members.length}</div><div class="small muted">im Club & Newsletter</div></div>
@@ -2658,6 +2658,67 @@ ${blocks}
       onDelete: (id) => { state.members = state.members.filter((x) => x.id !== id); },
       rerender: renderCommunity,
     });
+    // einmal pro Sitzung automatisch neue Anmeldungen holen
+    if (signupConfigured() && !ui.signupsSynced) { ui.signupsSynced = true; syncSignups({ silent: true }); }
+  }
+
+  // --------------------------------------------------------------------
+  // Newsletter-Anmeldungen von der Landingpage (Google Sheet via Apps Script)
+  // --------------------------------------------------------------------
+  const signupConfigured = () => !!(safeUrl(state.settings.signupUrl) && state.settings.signupToken);
+
+  function connectSignups(then) {
+    openForm({
+      title: 'Landingpage verbinden',
+      fields: [
+        { name: 'signupUrl', label: 'Web-App-Adresse (Google Apps Script, endet auf /exec)', required: true, full: true, placeholder: 'https://script.google.com/macros/s/…/exec' },
+        { name: 'signupToken', label: 'Geheimer Schlüssel (TOKEN aus den Skripteigenschaften)', required: true, full: true, type: 'password' },
+      ],
+      values: { signupUrl: state.settings.signupUrl || '', signupToken: state.settings.signupToken || '' },
+      saveLabel: 'Speichern & abrufen',
+      onSave: (d) => {
+        const u = safeUrl(d.signupUrl);
+        if (!u || !/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return toast('Bitte die Apps-Script-Adresse (https://script.google.com/…) eingeben');
+        state.settings.signupUrl = u; state.settings.signupToken = String(d.signupToken || '').trim(); save();
+        (then || syncSignups)();
+      },
+    });
+  }
+
+  async function syncSignups({ silent = false } = {}) {
+    if (!signupConfigured()) { if (!silent) connectSignups(); return; }
+    let data;
+    try {
+      const url = new URL(state.settings.signupUrl);
+      url.searchParams.set('token', state.settings.signupToken);
+      const res = await fetch(url.toString(), { redirect: 'follow' });
+      data = await res.json();
+    } catch (err) {
+      if (!silent) toast('Anmeldungen konnten nicht geladen werden – Verbindung prüfen');
+      return;
+    }
+    if (!data || !data.ok) {
+      if (!silent) { toast(data && data.error === 'unauthorized' ? 'Schlüssel stimmt nicht – bitte neu verbinden' : 'Antwort der Landingpage nicht lesbar'); if (data && data.error === 'unauthorized') connectSignups(); }
+      return;
+    }
+    const known = new Set(state.members.map((m) => normTxt(m.email)).filter(Boolean));
+    let added = 0;
+    (data.signups || []).forEach((s) => {
+      const email = String(s.email || '').trim();
+      if (!email || known.has(normTxt(email))) return;
+      const parts = String(s.name || '').trim().split(/\s+/).filter(Boolean);
+      const since = /^\d{4}-\d{2}-\d{2}/.test(s.date || '') ? s.date.slice(0, 10) : today();
+      state.members.push({
+        id: uid(), first: parts.shift() || '', last: parts.join(' '), job: '', age: '', insta: '', email, since, newsletter: true,
+        source: 'landingpage', interests: String(s.interests || ''),
+        notes: `Über die Landingpage angemeldet${s.interests ? ` · Interessen: ${s.interests}` : ''}`,
+      });
+      known.add(normTxt(email));
+      added++;
+    });
+    if (added) save();
+    if (location.hash.startsWith('#/community')) renderCommunity();
+    if (added || !silent) toast(added ? `${added} neue Anmeldung${added === 1 ? '' : 'en'} übernommen` : 'Keine neuen Anmeldungen');
   }
 
   function importMembersCsv(text) {
@@ -2710,6 +2771,11 @@ ${blocks}
         <h2>Website-Link</h2>
         <p class="muted">Der Menüpunkt „Website“ öffnet diese Adresse in einem neuen Tab.</p>
         <div class="add-row"><input id="websiteUrl" type="url" value="${esc(state.settings.websiteUrl)}" placeholder="https://…"><button class="btn primary" data-a="save-website">Speichern</button></div>
+      </section>
+      <section class="card" style="margin-top:1rem">
+        <h2>Landingpage-Anmeldungen</h2>
+        <p class="muted">${signupConfigured() ? 'Verbunden – neue Newsletter-Anmeldungen landen beim Öffnen von Community automatisch in der Mitgliederliste.' : 'Noch nicht verbunden. Trage die Apps-Script-Adresse und den geheimen Schlüssel ein.'}</p>
+        <button class="btn primary" data-a="connect-signups">${signupConfigured() ? 'Verbindung ändern' : 'Verbinden'}</button>
       </section>
       <section class="card" style="margin-top:1rem">
         <h2>Neu starten</h2>
@@ -2816,6 +2882,8 @@ ${blocks}
       window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000);
     },
     'open-website': () => { document.body.classList.remove('menu-open'); openWebsite(); },
+    'sync-signups': () => syncSignups(),
+    'connect-signups': () => connectSignups(() => { renderData(); syncSignups(); }),
     'save-website': () => {
       const v = $('#websiteUrl').value.trim();
       if (v && !safeUrl(v)) return toast('Bitte eine gültige Adresse eingeben');
