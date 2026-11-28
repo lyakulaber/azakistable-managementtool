@@ -1390,3 +1390,4 @@ dialog.drawer .form-grid .full { grid-column: 1 / -1; }
 .detail-scroll > .read-notes { order: 3; }
 .detail-scroll > .detail-mood-head { order: 4; }
 .detail-scroll > .detail-mood { order: 5; }
+.nl-card .card-foot { margin-top: auto; }
