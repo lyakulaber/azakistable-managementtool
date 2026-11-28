@@ -875,3 +875,17 @@ select:focus, select:focus-visible { border-color: transparent; outline: none; b
 
 /* Brand Manual: Überschriften normal geschrieben */
 .b-label, .dark .b-label, .b-slogan .b-label { text-transform: none; letter-spacing: -.01em; font-size: 1.1rem; font-weight: 500; color: var(--text); }
+
+/* ---------- Seitenpanel schiebt den Inhalt (Desktop) ---------- */
+:root { --drawer-w: min(480px, calc(100vw - 24px)); }
+.content { transition: margin-right .28s cubic-bezier(.2, .8, .2, 1); }
+@media (min-width: 861px) {
+  body.drawer-open .content { margin-right: calc(var(--drawer-w) + 12px); }
+  dialog.drawer[open]:not(:modal) {
+    position: fixed; inset: 12px 12px 12px auto; margin: 0; z-index: 50;
+    width: var(--drawer-w); height: calc(100vh - 24px); max-height: calc(100vh - 24px);
+    box-shadow: none;
+  }
+  body.drawer-open[data-page="dashboard"] .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .content { transition: none; } }
