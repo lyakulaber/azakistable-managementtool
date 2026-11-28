@@ -1394,3 +1394,11 @@ dialog.drawer .form-grid .full { grid-column: 1 / -1; }
 .nl-field { display: grid; gap: .15rem; }
 .nl-k { font-size: .7rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .nl-pre { white-space: normal; color: var(--text); font-size: .9rem; }
+
+/* Newsletter: „Block hinzufügen“ ohne Card, schwarze Buttons */
+.nb-add.tile { background: transparent; padding: .2rem 0 .1rem; box-shadow: none; gap: .5rem; }
+.nb-add .small { font-size: .78rem; }
+.nb-add-btn, a.nb-add-btn {
+  background: var(--btn); color: var(--btn-text); border: 0; box-shadow: none; padding: .42rem .9rem; font-size: .8rem; font-weight: 500;
+}
+.nb-add-btn:hover { background: #000; color: var(--btn-text); }
