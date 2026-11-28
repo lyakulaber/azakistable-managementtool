@@ -1153,3 +1153,72 @@ dialog.post-dialog .media-stage { justify-self: center; }
 .mood figure:not(:has(figcaption input:focus)) figcaption input { border-radius: 0 0 20px 20px; }
 .read-mood img, .read-mood figure { border-radius: 20px; }
 .b-grid img { border-radius: 20px; }
+
+/* Event-Ansicht: Idee + Budget links, Moodboard rechts (kleinere Bilder) */
+.read { grid-auto-flow: row dense; }
+.read-idea, .read-budget { grid-column: 1; }
+.read-moodtile { grid-column: 2 / 4; grid-row: span 2; align-self: start; }
+.read-moodtile .read-mood { columns: 4 130px; column-gap: 8px; }
+.read-moodtile .read-mood figure { margin-bottom: 8px; }
+.read-moodtile .read-mood img { border-radius: 16px; }
+@media (max-width: 1100px) { .read-idea, .read-budget { grid-column: auto; } .read-moodtile { grid-column: 1 / -1; grid-row: auto; } }
+
+/* ---------- Zeilen-Cards (Budget, Gäste) ---------- */
+.rc { display: grid; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.rc-head, .rc-row { display: grid; align-items: center; gap: .9rem; min-width: 760px; }
+.rc-head {
+  background: var(--surface); border-radius: 18px; padding: .55rem .6rem .55rem 1.1rem;
+  font-size: .76rem; font-weight: 500; color: var(--muted);
+}
+.rc-row {
+  background: var(--surface); border-radius: 18px; padding: .65rem .6rem .65rem 1.1rem; min-height: 54px;
+  font-size: .9rem; cursor: pointer; transition: box-shadow .15s ease, background .15s ease;
+}
+.rc-row:hover { background: #FCFBF9; }
+.rc-row:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.rc-row.active { cursor: default; box-shadow: 0 0 0 1.5px var(--btn); background: var(--surface); }
+.rc-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-head .num, .rc-cell.num { text-align: right; }
+.rc-row.active input, .rc-row.active select {
+  background: transparent; border: 0; border-bottom: 1px solid #DCD9D2; border-radius: 0; padding: .3rem 0; font-size: .9rem; box-shadow: none;
+}
+.rc-row.active select { padding-right: 1.6rem !important; background-position: right .1rem center !important; }
+.rc-row.active input:focus, .rc-row.active select:focus { border-bottom-color: var(--text); box-shadow: none; }
+.rc-row.active .rc-cell.num input { text-align: right; }
+.rc-check { display: flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--muted); cursor: pointer; }
+.rc-actions { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
+.rc-actions .btn { white-space: nowrap; }
+.rc-actions .round.sm { width: 30px; height: 30px; }
+.rc-group { display: flex; justify-content: space-between; padding: .6rem .4rem .1rem 1.1rem; font-size: .76rem; font-weight: 600; color: #6F6C66; text-transform: uppercase; letter-spacing: .06em; min-width: 760px; }
+.rc-empty { background: var(--surface); border-radius: 18px; padding: 1.6rem; text-align: center; color: var(--muted); font-size: .9rem; }
+.rc-total {
+  background: var(--btn); color: var(--btn-text); border-radius: 18px; padding: 1rem 1.2rem;
+  display: grid; grid-template-columns: 1fr repeat(3, auto); gap: 2rem; align-items: end; min-width: 760px;
+}
+.rc-total > span:first-child { font-weight: 500; align-self: center; }
+.rc-total span { font-size: 1.25rem; font-weight: 500; letter-spacing: -.02em; display: grid; text-align: right; }
+.rc-total small { font-size: .72rem; font-weight: 400; color: rgba(255,253,243,.65); letter-spacing: 0; }
+
+/* ---------- Budget-Card mit Stift und Balken ---------- */
+.bh { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 2fr); gap: 2rem; align-items: center; margin-bottom: 12px; padding: 1.4rem 1.5rem; }
+@media (max-width: 800px) { .bh { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } }
+.bh-left { display: grid; gap: .35rem; }
+.bh-amount { display: flex; align-items: center; gap: .6rem; }
+.bh-amount span { font-size: 2.3rem; font-weight: 500; letter-spacing: -.03em; line-height: 1.05; }
+.bh-edit { display: flex; align-items: center; gap: .4rem; }
+.bh-cur { font-size: 1.6rem; color: var(--muted); }
+.bh-edit input {
+  font-size: 2rem; font-weight: 500; letter-spacing: -.03em; width: 9ch; padding: .1rem 0; background: transparent;
+  border: 0; border-bottom: 1.5px solid var(--text); border-radius: 0; box-shadow: none !important;
+}
+.bh-right { display: grid; gap: .9rem; }
+.bh-bar { position: relative; height: 18px; border-radius: 999px; background: var(--surface-2); display: flex; overflow: hidden; }
+.bh-paid { background: var(--btn); transition: width .4s ease; }
+.bh-plan { background: #A9A59D; transition: width .4s ease; }
+.bh-bar.over .bh-plan { background: var(--red); }
+.bh-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+.bh-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; font-size: .84rem; color: var(--muted); align-items: center; }
+.bh-legend strong { color: var(--text); font-weight: 600; margin-left: .2rem; }
+.bh-legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .4rem; vertical-align: 0; }
+.dot.paid { background: var(--btn); } .dot.plan { background: #A9A59D; } .dot.free { background: var(--surface-2); box-shadow: inset 0 0 0 1px #D3D0C9; }
+.bh-sep { width: 1px; height: 14px; background: var(--border); }
