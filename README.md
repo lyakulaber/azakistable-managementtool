@@ -1,35 +1,30 @@
-# Azakis Table – Event Manager
+# Azakï's Table – Management
 
-Eine kleine Web-App zum Planen und Managen von Events (Dinner, Supper Clubs, Workshops, Catering …), gehostet mit GitHub Pages.
+Interne Web-App zum Planen und Managen von Azakï's-Table-Events, gehostet mit GitHub Pages:
+https://lyakulaber.github.io/azakistable-managementtool/
 
-## Funktionen
+## Bereiche
 
-- **Übersicht**: kommende Events, zugesagte Gäste, offene Aufgaben, erwarteter Gewinn
-- **Events**: Liste mit Suche und Filtern (Status, kommend/vergangen)
-- **Kalender**: Monatsansicht; ein Klick auf einen Tag legt dort ein Event an
-- **Event-Details**:
-  - Gästeliste mit Rückmeldung (offen/zugesagt/abgesagt), Personenzahl und Ernährung/Allergien
-  - Aufgaben mit Fälligkeitsdatum, inkl. Standard-Checkliste
-  - Budget: Kostenposten, bezahlt-Status, Einnahmen und Gewinn
-  - Duplizieren (z. B. für wiederkehrende Formate)
-- **Daten**: Backup als JSON exportieren/importieren, Gästelisten als CSV
+- **Dashboard**: nächste Events, offene Aufgaben, nächste Posts, Budget-Überblick
+- **Eventplanung**: Event-Karten. Ein Klick öffnet die Bearbeitungsseite mit
+  - Überblick (Datum, Teilnehmer, Location aus den Stammdaten, Preis, Budget, Beschreibung)
+  - Ideen, Notizen & Moodboard (Bilder hochladen oder per Link)
+  - Budgetplanung (geplant/tatsächlich, mit Partnern verknüpft)
+  - Aufgaben (inkl. Standard-Checkliste) und Gästeliste
+- **Stammdaten**: Locations und Partner/Dienstleister (Catering, Blumen, …)
+- **CI & Brand**: Claim, Story, Vision, Mission, USP, Zielgruppe, Tonalität, Farben, Schriften, Logo
+- **Social Media**: Instagram-Profil, Redaktionsplan und Feed-Vorschau
+- **Daten & Backup**: Export/Import aller Daten als JSON
 
 ## Wo liegen die Daten?
 
-Alle Daten werden **nur im Browser** (localStorage) gespeichert und nicht ins Repo geschrieben.
-Das heißt: Jedes Gerät bzw. jeder Browser hat seinen eigenen Stand. Über **Daten → JSON herunterladen**
-machst du ein Backup und kannst es auf einem anderen Gerät importieren.
+Alle Inhalte werden **nur im Browser** gespeichert (IndexedDB), nicht im Repo.
+Jedes Gerät hat seinen eigenen Stand – über „Daten & Backup“ lässt sich alles übertragen.
 
 ## Lokal starten
-
-Einfach `index.html` per lokalem Webserver öffnen, z. B.:
 
 ```bash
 ruby -run -e httpd . -p 8765
 ```
 
-und dann http://localhost:8765 aufrufen.
-
-## Technik
-
-Reines HTML/CSS/JavaScript, kein Build-Schritt, keine Abhängigkeiten.
+Dann http://localhost:8765 öffnen. Reines HTML/CSS/JS, kein Build-Schritt.
