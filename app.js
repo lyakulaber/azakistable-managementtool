@@ -151,7 +151,26 @@
         if (Array.isArray(old) && old.length) s.events = old.map(migrateV1);
       } catch {}
     }
-    return seedVenue(seedPosts(seedFlower(seedBielefeld(normalizeState(s)))));
+    return seedNewsletter(seedVenue(seedPosts(seedFlower(seedBielefeld(normalizeState(s))))));
+  }
+
+  // Einmalig: Beispiel-Newsletter (Event-Einladung), damit der Baukasten gefüllt ist
+  function seedNewsletter(st) {
+    if (st.seeds.nl1) return st;
+    st.seeds.nl1 = true;
+    const ev = st.events.find((e) => /flower/i.test(e.title)) || st.events[0];
+    st.newsletters.push({
+      id: uid(), subject: 'Du bist eingeladen: Flower & Connect', preheader: 'Blumen binden, Matcha trinken, neue Leute kennenlernen.',
+      status: 'Entwurf', date: addDays(today(), 3), time: '09:00', audience: 'Alle', notes: 'Beispiel-Newsletter – kannst du bearbeiten oder löschen.',
+      blocks: [
+        { id: uid(), type: 'hero', image: 'assets/brand/plan-event.jpg', title: 'Du bist eingeladen.' },
+        { id: uid(), type: 'text', text: 'Liebe Community,\n\nzu unserem nächsten Abend laden wir dich herzlich ein: Wir binden gemeinsam Blumen, trinken Matcha und lernen neue Menschen kennen.' },
+        { id: uid(), type: 'event', eventId: ev ? ev.id : '', label: 'Platz sichern', url: '' },
+        { id: uid(), type: 'image', image: 'assets/brand/vibe-04.jpg', caption: 'So schön war unser letzter Community-Abend.' },
+        { id: uid(), type: 'text', text: 'Die Plätze sind begrenzt – sichere dir deinen gleich.\n\nWir freuen uns auf dich!\nFulya & das Azakï Team' },
+      ],
+    });
+    return st;
   }
 
   // Einmalig: Venue Café + neue Partner-Kategorien
@@ -369,6 +388,7 @@
     const current = alias[page] || page || 'dashboard';
     $$('#sidebar a[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === current || (current === 'event' && a.dataset.route === 'projects')));
     document.body.classList.remove('menu-open');
+    if (current === 'newsletter' && id) return renderNewsletterEditor(id);
     if (current === 'event' && id) {
       if (id !== ui.lastEvent) { ui.eventTab = 'overview'; ui.lastEvent = id; ui.eventMode = ui.nextMode || 'read'; ui.nextMode = null; }
       return renderEvent(id);
@@ -2014,6 +2034,158 @@
     });
   }
 
+  // ====================================================================
+  // Newsletter-Baukasten: Blöcke links, Live-Vorschau rechts, HTML-Export
+  // ====================================================================
+  const SITE = 'https://lyakulaber.github.io/azakistable-managementtool/';
+  const absUrl = (u) => !u ? '' : /^assets\//.test(u) ? SITE + u : u;
+  const NL_BLOCKS = [
+    ['hero', 'Titelbild'], ['heading', 'Überschrift'], ['text', 'Text'], ['image', 'Bild'],
+    ['event', 'Event-Karte'], ['button', 'Button'], ['divider', 'Trenner'],
+  ];
+  const nextEventId = () => (state.events.filter(isActive).filter((e) => e.date && e.date >= today()).sort(byDate)[0] || state.events[0])?.id || '';
+  const NL_TEMPLATES = {
+    'Event-Einladung': () => [
+      { type: 'hero', image: 'assets/brand/vibe-01.jpg', title: 'Du bist eingeladen.' },
+      { type: 'text', text: 'Liebe Community,\n\nwir laden dich herzlich zu unserem nächsten Abend ein – mit gutem Essen, schönen Gesprächen und Menschen, die Lust auf Austausch haben.' },
+      { type: 'event', eventId: nextEventId(), label: 'Platz sichern', url: '' },
+      { type: 'text', text: 'Wir freuen uns auf dich!\nFulya & das Azakï Team' },
+    ],
+    'Monats-Update': () => [
+      { type: 'heading', text: 'Was diesen Monat bei uns passiert' },
+      { type: 'text', text: 'Kurzer Rückblick, was gerade los ist, und ein Ausblick auf die nächsten Wochen.' },
+      { type: 'image', image: 'assets/brand/vibe-03.jpg', caption: '' },
+      { type: 'heading', text: 'Termine' },
+      { type: 'event', eventId: nextEventId(), label: 'Mehr erfahren', url: '' },
+      { type: 'button', label: 'Zur Website', url: '' },
+    ],
+    'Rückblick': () => [
+      { type: 'hero', image: 'assets/brand/vibe-04.jpg', title: 'Danke fürs Dabeisein.' },
+      { type: 'text', text: 'Was für ein schöner Abend! Hier ein paar Eindrücke für alle, die dabei waren – und alle, die beim nächsten Mal dabei sein wollen.' },
+      { type: 'image', image: 'assets/brand/vibe-08.jpg', caption: '' },
+      { type: 'image', image: 'assets/brand/vibe-06.jpg', caption: '' },
+      { type: 'button', label: 'Nächstes Event ansehen', url: '' },
+    ],
+  };
+  const withIds = (blocks) => blocks.map((b) => ({ id: uid(), ...b }));
+
+  // E-Mail-HTML (Tabellen-Layout, Inline-Styles – funktioniert in gängigen Mail-Programmen)
+  function newsletterHtml(n) {
+    const F = "Helvetica, Arial, sans-serif";
+    const nl2br = (t) => esc(t).replace(/\n/g, '<br>');
+    const btn = (label, url) => label ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0"><tr><td style="background:#2B2B2B;border-radius:999px"><a href="${esc(url || '#')}" style="display:inline-block;padding:12px 24px;color:#FFFDF3;font:600 14px ${F};text-decoration:none">${esc(label)}</a></td></tr></table>` : '';
+    const row = (inner, pad = '0 32px 20px') => `<tr><td style="padding:${pad}">${inner}</td></tr>`;
+    const blocks = (n.blocks || []).map((b) => {
+      if (b.type === 'hero') return `<tr><td style="padding:0 12px 20px">${b.image ? `<img src="${esc(absUrl(b.image))}" width="576" alt="" style="display:block;width:100%;height:auto;border-radius:16px">` : ''}</td></tr>${b.title ? row(`<h1 style="margin:0;font:500 34px/1.1 ${F};letter-spacing:-.5px;color:#2B2B2B">${esc(b.title)}</h1>`) : ''}`;
+      if (b.type === 'heading') return row(`<h2 style="margin:0;font:500 22px/1.25 ${F};color:#2B2B2B">${esc(b.text)}</h2>`, '8px 32px 12px');
+      if (b.type === 'text') return row(`<p style="margin:0;font:400 16px/1.6 ${F};color:#2B2B2B">${nl2br(b.text)}</p>`);
+      if (b.type === 'image') return row(`${b.image ? `<img src="${esc(absUrl(b.image))}" width="536" alt="${esc(b.caption)}" style="display:block;width:100%;height:auto;border-radius:14px">` : ''}${b.caption ? `<p style="margin:8px 0 0;font:400 13px ${F};color:#86827A">${esc(b.caption)}</p>` : ''}`);
+      if (b.type === 'button') return row(btn(b.label, b.url));
+      if (b.type === 'divider') return row('<hr style="border:0;border-top:1px solid #ECEAE4;margin:4px 0">');
+      if (b.type === 'event') {
+        const e = eventById(b.eventId); if (!e) return '';
+        const cover = coverFor(e);
+        const meta = [e.date ? fmtLong(e.date) : '', e.start ? e.start + ' Uhr' : '', locationName(e)].filter(Boolean).map(esc).join(' · ');
+        return row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F2EF;border-radius:18px"><tr>
+          <td width="150" style="padding:8px"><img src="${esc(absUrl(cover))}" width="150" alt="" style="display:block;width:150px;height:150px;object-fit:cover;border-radius:12px"></td>
+          <td style="padding:16px 18px 16px 8px;vertical-align:middle">
+            <p style="margin:0 0 4px;font:500 12px ${F};color:#86827A;text-transform:uppercase;letter-spacing:.06em">${esc(e.type)}</p>
+            <p style="margin:0 0 6px;font:600 19px/1.25 ${F};color:#2B2B2B">${esc(e.title)}</p>
+            <p style="margin:0;font:400 14px/1.5 ${F};color:#2B2B2B">${meta}</p>
+            ${num(e.price) ? `<p style="margin:6px 0 0;font:400 14px ${F};color:#86827A">${eur(num(e.price))} pro Person</p>` : ''}
+            ${btn(b.label, b.url)}
+          </td></tr></table>`);
+      }
+      return '';
+    }).join('');
+    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(n.subject)}</title></head>
+<body style="margin:0;padding:0;background:#F3F3F1">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(n.preheader || '')}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F3F1"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:24px">
+<tr><td align="center" style="padding:28px 32px 20px"><img src="${SITE}assets/logo.png" width="150" alt="Azakï's Table" style="display:block;width:150px;height:auto"></td></tr>
+${blocks}
+<tr><td style="padding:12px 32px 28px"><hr style="border:0;border-top:1px solid #ECEAE4;margin:0 0 16px">
+<p style="margin:0;font:400 12px/1.6 ${F};color:#86827A">Azakï's Table · community goods, tasteful food & the creative community.<br>Du erhältst diese E-Mail, weil du dich für unseren Newsletter angemeldet hast.</p></td></tr>
+</table></td></tr></table></body></html>`;
+  }
+
+  function renderNewsletterEditor(id) {
+    const n = state.newsletters.find((x) => x.id === id);
+    if (!n) { app.innerHTML = '<div class="card empty">Newsletter nicht gefunden.<br><br><a class="btn" href="#/newsletter">Zum Newsletter</a></div>'; return; }
+    if (!Array.isArray(n.blocks)) n.blocks = [];
+    const imgPicker = (b) => `<div class="nb-img">
+        <div class="nb-img-prev" style="${b.image ? `background-image:url('${esc(safeUrl(b.image))}')` : ''}"></div>
+        <div class="nb-img-pick">${BRAND_IMAGES.map((src) => `<button type="button" class="${b.image === src ? 'on' : ''}" data-nb-img="${src}" style="background-image:url('${src}')" aria-label="Bild wählen"></button>`).join('')}
+          <label class="nb-upload" title="Eigenes Bild hochladen">+<input type="file" accept="image/*" class="hidden" data-nb-file></label></div>
+      </div>`;
+    const fields = (b) => {
+      if (b.type === 'hero') return `${imgPicker(b)}<input data-k="title" value="${esc(b.title || '')}" placeholder="Große Überschrift">`;
+      if (b.type === 'heading') return `<input data-k="text" value="${esc(b.text || '')}" placeholder="Überschrift">`;
+      if (b.type === 'text') return `<textarea data-k="text" rows="4" placeholder="Dein Text …">${esc(b.text || '')}</textarea>`;
+      if (b.type === 'image') return `${imgPicker(b)}<input data-k="caption" value="${esc(b.caption || '')}" placeholder="Bildunterschrift (optional)">`;
+      if (b.type === 'button') return `<div class="nb-2"><input data-k="label" value="${esc(b.label || '')}" placeholder="Button-Text"><input data-k="url" value="${esc(b.url || '')}" placeholder="https://… (Link)"></div>`;
+      if (b.type === 'event') return `<select data-k="eventId">${opts([['', '– Event wählen –'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])], b.eventId)}</select>
+        <div class="nb-2"><input data-k="label" value="${esc(b.label || '')}" placeholder="Button-Text, z. B. Platz sichern"><input data-k="url" value="${esc(b.url || '')}" placeholder="Ticket-Link"></div>`;
+      return '<p class="small muted" style="margin:0">Trennlinie</p>';
+    };
+    const label = (t) => (NL_BLOCKS.find(([k]) => k === t) || [t, t])[1];
+    app.innerHTML = `
+      <a class="back" href="#/newsletter">← Newsletter</a>
+      <div class="page-head">
+        <div style="flex:1;min-width:260px"><input class="title-input" id="nbSubject" value="${esc(n.subject)}" placeholder="Betreff" aria-label="Betreff"></div>
+        <div class="actions">
+          <button class="btn" data-a="nl-meta" data-id="${n.id}">Versand & Status</button>
+          <button class="btn" data-a="nl-preview" data-id="${n.id}">Vorschau ↗</button>
+          <button class="btn primary" data-a="nl-copy" data-id="${n.id}">HTML kopieren</button>
+        </div>
+      </div>
+      <div class="nb">
+        <div class="nb-left">
+          <section class="tile nb-meta">
+            <label class="field">Vorschautext im Posteingang<input id="nbPre" value="${esc(n.preheader || '')}" placeholder="Ein Satz, der neben dem Betreff erscheint"></label>
+            <div class="chips">${badge(n.status, NL_STATUS_CLS[n.status])}<span class="small muted">${n.date ? 'Versand ' + fmtLong(n.date) + (n.time ? ', ' + esc(n.time) + ' Uhr' : '') : 'Kein Versanddatum'} · ${esc(n.audience || 'Alle')}</span></div>
+          </section>
+          ${n.blocks.length ? '' : `<section class="tile"><h2 class="tile-title">Mit einer Vorlage starten</h2>
+            <div class="nb-templates">${Object.keys(NL_TEMPLATES).map((t) => `<button class="nb-tpl" data-a="nl-template" data-t="${esc(t)}"><strong>${esc(t)}</strong><span class="small muted">${t === 'Event-Einladung' ? 'Titelbild, Einladungstext, Event-Karte' : t === 'Monats-Update' ? 'Überschriften, Text, Bild, Termine' : 'Danke-Text und Fotos vom Abend'}</span></button>`).join('')}</div></section>`}
+          <div class="nb-blocks">${n.blocks.map((b, i) => `
+            <section class="tile nb-block" data-bid="${b.id}">
+              <div class="nb-block-head"><span class="pill">${esc(label(b.type))}</span>
+                <div class="nb-tools">
+                  ${i > 0 ? `<button class="round sm" data-a="nl-move" data-dir="-1" data-bid="${b.id}" aria-label="Nach oben">↑</button>` : ''}
+                  ${i < n.blocks.length - 1 ? `<button class="round sm" data-a="nl-move" data-dir="1" data-bid="${b.id}" aria-label="Nach unten">↓</button>` : ''}
+                  <button class="round sm" data-a="nl-del" data-bid="${b.id}" aria-label="Block entfernen">✕</button>
+                </div></div>
+              ${fields(b)}
+            </section>`).join('')}</div>
+          <section class="tile nb-add"><span class="small muted">Block hinzufügen</span>
+            <div class="chips">${NL_BLOCKS.map(([k, l]) => `<button class="pill nb-add-btn" data-a="nl-add" data-type="${k}">+ ${l}</button>`).join('')}</div></section>
+        </div>
+        <div class="nb-right">
+          <div class="nb-device"><div class="nb-mailhead"><strong class="ellipsis" id="nbHeadSubject">${esc(n.subject)}</strong><span class="small muted ellipsis" id="nbHeadPre">${esc(n.preheader || '')}</span></div>
+            <iframe id="nbFrame" title="Newsletter-Vorschau"></iframe></div>
+        </div>
+      </div>`;
+
+    const frame = $('#nbFrame');
+    let t;
+    const refresh = (now) => { clearTimeout(t); t = setTimeout(() => { frame.srcdoc = newsletterHtml(n); }, now ? 0 : 250); };
+    refresh(true);
+    frame.addEventListener('load', () => { try { frame.style.height = frame.contentDocument.documentElement.scrollHeight + 'px'; } catch {} });
+    $('#nbSubject').addEventListener('input', (ev) => { n.subject = ev.target.value; $('#nbHeadSubject').textContent = n.subject; save(); refresh(); });
+    $('#nbPre').addEventListener('input', (ev) => { n.preheader = ev.target.value; $('#nbHeadPre').textContent = n.preheader; save(); refresh(); });
+    $$('.nb-block', app).forEach((el) => {
+      const b = n.blocks.find((x) => x.id === el.dataset.bid);
+      $$('[data-k]', el).forEach((inp) => inp.addEventListener(inp.tagName === 'SELECT' ? 'change' : 'input', () => { b[inp.dataset.k] = inp.value; save(); refresh(); }));
+      el.addEventListener('click', (ev) => {
+        const pick = ev.target.closest('[data-nb-img]'); if (!pick) return;
+        b.image = pick.dataset.nbImg; save(); renderNewsletterEditor(id);
+      });
+      const f = $('[data-nb-file]', el);
+      if (f) f.addEventListener('change', async () => { if (!f.files[0]) return; b.image = await fileToDataUrl(f.files[0], 1200, .82); save(); renderNewsletterEditor(id); });
+    });
+  }
+
   function renderNewsletter() {
     const t = today();
     const list = [...state.newsletters];
@@ -2098,6 +2270,7 @@
   // ====================================================================
   // Zentrale Klick-Aktionen
   // ====================================================================
+  const curNl = () => state.newsletters.find((x) => x.id === (location.hash.match(/^#\/newsletter\/([^/]+)/) || [])[1]);
   const currentEvent = () => eventById((location.hash.match(/^#\/event\/([^/]+)/) || [])[1]);
 
   const actions = {
@@ -2161,8 +2334,34 @@
       values: { handle: state.social.handle },
       onSave: (d) => { state.social.handle = d.handle.trim(); save(); route(); toast('Instagram gespeichert'); },
     }),
-    'new-newsletter': () => editNewsletter(null),
-    'edit-newsletter': (d) => editNewsletter(d.id),
+    'new-newsletter': () => {
+      const n = { id: uid(), subject: 'Neuer Newsletter', preheader: '', status: 'Entwurf', date: addDays(today(), 7), time: '09:00', audience: 'Alle', blocks: [] };
+      state.newsletters.push(n); save(); location.hash = '#/newsletter/' + n.id;
+    },
+    'edit-newsletter': (d) => { location.hash = '#/newsletter/' + d.id; },
+    'nl-meta': (d) => editNewsletter(d.id),
+    'nl-template': (d) => { const n = curNl(); n.blocks = withIds(NL_TEMPLATES[d.t]()); save(); route(); },
+    'nl-add': (d) => {
+      const n = curNl();
+      const defaults = { hero: { image: BRAND_IMAGES[0], title: '' }, heading: { text: '' }, text: { text: '' }, image: { image: BRAND_IMAGES[2], caption: '' }, event: { eventId: nextEventId(), label: 'Platz sichern', url: '' }, button: { label: 'Mehr erfahren', url: '' }, divider: {} };
+      n.blocks.push({ id: uid(), type: d.type, ...defaults[d.type] }); save(); route();
+      setTimeout(() => { const last = $$('.nb-block').pop(); if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('input, textarea, select', last)?.focus(); } }, 50);
+    },
+    'nl-move': (d) => {
+      const n = curNl(); const i = n.blocks.findIndex((b) => b.id === d.bid); const j = i + Number(d.dir);
+      if (i < 0 || j < 0 || j >= n.blocks.length) return;
+      [n.blocks[i], n.blocks[j]] = [n.blocks[j], n.blocks[i]]; save(); route();
+    },
+    'nl-del': (d) => { const n = curNl(); n.blocks = n.blocks.filter((b) => b.id !== d.bid); save(); route(); },
+    'nl-copy': async (d) => {
+      const html = newsletterHtml(state.newsletters.find((x) => x.id === d.id));
+      try { await navigator.clipboard.writeText(html); toast('HTML kopiert – in dein Mail-Tool einfügen'); }
+      catch { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'newsletter.html'; a.click(); toast('HTML als Datei heruntergeladen'); }
+    },
+    'nl-preview': (d) => {
+      const url = URL.createObjectURL(new Blob([newsletterHtml(state.newsletters.find((x) => x.id === d.id))], { type: 'text/html' }));
+      window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    },
     'open-website': () => { document.body.classList.remove('menu-open'); openWebsite(); },
     'save-website': () => {
       const v = $('#websiteUrl').value.trim();
