@@ -1415,3 +1415,11 @@ dialog.drawer .form-grid .full { grid-column: 1 / -1; }
 .rr-nl { grid-template-columns: 56px minmax(200px, 1.5fr) minmax(180px, 1.5fr) minmax(100px, .7fr) minmax(80px, .6fr) minmax(130px, 1fr) auto; }
 .rr-nl .pill-btn { padding: .45rem 1rem; font-size: .78rem; font-weight: 600; }
 .rr-wrap + .section-title { margin-top: 2rem; }
+
+/* Relationship-Panel etwas kleiner, kleineres Vorschaubild */
+@media (min-width: 861px) {
+  :root { --drawer-w: max(440px, calc(38vw - 24px)); }
+}
+.detail-view .detail-img { height: 180px; }
+.detail-mood { columns: 3 110px; }
+dialog.drawer .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
