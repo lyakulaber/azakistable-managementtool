@@ -487,7 +487,7 @@
           </div>
         </section>
 
-        <button class="tile plan-tile" data-a="new-event" style="background-image:url('assets/brand/vibe-04.jpg')">
+        <button class="tile plan-tile" data-a="new-event" style="background-image:url('assets/brand/plan-event.jpg')">
           <div class="photo-top"><span class="glass">Idee?</span></div>
           <div class="photo-bottom">
             <div class="photo-info"><div class="photo-title">Nächstes Event planen</div>
@@ -537,7 +537,7 @@
         </section>
 
         <section class="tile upcoming">
-          <div class="tile-head"><h2 class="tile-title">Kommende Events</h2><a class="pill" href="#/projects">Alle ansehen</a></div>
+          <div class="tile-head"><h2 class="tile-title">Geplante Events</h2><a class="pill" href="#/projects">Alle ansehen</a></div>
           ${upcoming.length ? `<div class="ev-cards">${upcoming.slice(0, 6).map((e) => {
             const d = parseIso(e.date);
             return `<a class="ev-card" href="#/event/${e.id}">
