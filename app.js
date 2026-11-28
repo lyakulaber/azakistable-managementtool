@@ -1603,7 +1603,44 @@ const pickerHtml = pick ? `<section class="gp">
     if (push) { modal.show(); document.body.classList.add('drawer-open'); } else modal.showModal();
   }
 
-  function renderStammdaten() {
+// Newsletter-Übersicht im Seitenpanel, Stift öffnet den Editor
+function viewNewsletter(id) {
+  const n = state.newsletters.find((x) => x.id === id);
+  if (!n) return;
+  const ev = eventById(n.eventId || (n.blocks || []).find((b) => b.type === 'event')?.eventId);
+  const line = (ic, label, val) => val ? `<li><span class="ic">${icon(ic)}</span><div><div class="small muted">${label}</div><div>${val}</div></div></li>` : '';
+  modal.classList.add('drawer');
+  modal.innerHTML = `
+    <div class="modal-form detail-view">
+      <div class="modal-head"><h2>${esc(n.subject || 'Newsletter')}</h2>
+        <div class="hero-links">
+          <button class="round" data-a="edit-newsletter" data-id="${n.id}" title="Bearbeiten" aria-label="Bearbeiten">${icon('pen', 16)}</button>
+          <button class="round" data-m="close" title="Schließen" aria-label="Schließen">✕</button>
+        </div>
+      </div>
+      <div class="detail-scroll">
+        <div class="chip-row">${badge(n.status, NL_STATUS_CLS[n.status])}</div>
+        <ul class="detail-list">
+          ${line('mail', 'Betreff', esc(n.subject))}
+          ${line('tag', 'Vorschautext', esc(n.preheader))}
+          ${line('cal', 'Versand', n.date ? `${fmtLong(n.date)}${n.time ? ', ' + esc(n.time) + ' Uhr' : ''}` : '<span class="muted">Noch kein Datum</span>')}
+          ${line('people', 'Empfänger', esc(n.audience || 'Alle'))}
+          ${line('cal', 'Event', ev ? `<a href="#/event/${ev.id}">${esc(ev.title)}</a>` : '')}
+        </ul>
+        <div class="detail-mood-head"><span>Vorschau</span><span class="small muted">${(n.blocks || []).length} Blöcke</span></div>
+        <div class="nl-mini"><iframe title="Newsletter-Vorschau" sandbox="allow-same-origin"></iframe></div>
+      </div>
+    </div>`;
+  $('[data-m=close]', modal).addEventListener('click', () => modal.close());
+  const push = window.matchMedia('(min-width: 861px)').matches;
+  if (modal.open) modal.close();
+  if (push) { modal.show(); document.body.classList.add('drawer-open'); } else modal.showModal();
+  const fr = $('.nl-mini iframe', modal);
+  fr.srcdoc = newsletterHtml(n);
+  fr.addEventListener('load', () => { try { fr.style.height = fr.contentDocument.documentElement.scrollHeight + 'px'; } catch {} });
+}
+
+function renderStammdaten() {
     const q = ui.stammSearch.trim().toLowerCase();
     const match = (x) => (!ui.favOnly || x.fav) && (!q || Object.values(x).some((v) => typeof v === 'string' && !v.startsWith('data:') && v.toLowerCase().includes(q)));
     const isLoc = ui.stammTab === 'locations';
@@ -2476,7 +2513,7 @@ ${blocks}
     const sent = list.filter((n) => n.status === 'Versendet').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const card = (n) => {
       const ev = eventById(n.eventId || (n.blocks || []).find((b) => b.type === 'event')?.eventId);
-      return `<div class="card entity nl-card" data-a="edit-newsletter" data-id="${n.id}" tabindex="0">
+      return `<div class="card entity nl-card" data-a="view-newsletter" data-id="${n.id}" tabindex="0">
         <div class="card-img" style="background-image:url('${esc(safeUrl(n.image) || (ev ? coverFor(ev) : pickImage(n.id)))}')"></div>
         <div class="chip-row">${badge(n.status, NL_STATUS_CLS[n.status])}</div>
         <div class="nl-field"><span class="nl-k">Betreff</span><h3 class="card-title">${esc(n.subject)}</h3></div>
@@ -2486,7 +2523,7 @@ ${blocks}
           ${iconRow('people', esc(n.audience))}
           ${iconRow('tag', ev ? esc(ev.title) : '')}
         </ul>
-        <div class="card-foot"><span class="pill-btn">Öffnen</span></div>
+        <div class="card-foot"><button class="pill-btn" data-a="edit-newsletter" data-id="${n.id}" style="border:0;cursor:pointer;font:inherit;font-size:.78rem">Bearbeiten</button></div>
       </div>`;
     };
     app.innerHTML = `
@@ -2517,14 +2554,14 @@ ${blocks}
     return `<div class="rr-wrap"><div class="rr-head rr-nl"><span></span><span>Betreff</span><span>Vorschautext</span><span>Versand</span><span>Empfänger</span><span>Event</span><span></span></div>
       <div class="rr-list">${list.map((n) => {
         const ev = eventById(n.eventId || (n.blocks || []).find((b) => b.type === 'event')?.eventId);
-        return `<div class="rr rr-nl" data-a="edit-newsletter" data-id="${n.id}" tabindex="0">
+        return `<div class="rr rr-nl" data-a="view-newsletter" data-id="${n.id}" tabindex="0">
           <div class="rr-img" style="background-image:url('${esc(safeUrl(n.image) || (ev ? coverFor(ev) : pickImage(n.id)))}')"></div>
           <div class="rr-name"><strong class="ellipsis">${esc(n.subject)}</strong>${badge(n.status, NL_STATUS_CLS[n.status])}</div>
           <div class="ellipsis muted">${esc(n.preheader) || '–'}</div>
           <div class="${n.status !== 'Versendet' && n.date && n.date < t ? 'overdue' : ''}">${n.date ? fmtShort(n.date) + (n.time ? ', ' + esc(n.time) : '') : '–'}</div>
           <div class="ellipsis">${esc(n.audience || 'Alle')}</div>
           <div class="ellipsis">${ev ? `<span class="ev-chip" style="${eventChipStyle(ev)}">${esc(ev.title)}</span>` : '<span class="muted">–</span>'}</div>
-          <span class="pill-btn">Öffnen</span>
+          <button class="round sm rr-edit" data-a="edit-newsletter" data-id="${n.id}" title="Bearbeiten" aria-label="Bearbeiten">${icon('pen', 15)}</button>
         </div>`;
       }).join('')}</div></div>`;
   }
@@ -2778,6 +2815,7 @@ ${blocks}
     'toggle-fav': (d) => { const x = d.kind === 'loc' ? locById(d.id) : partnerById(d.id); if (!x) return; x.fav = !x.fav; save(); renderStammdaten(); toast(x.fav ? 'Zu Favoriten hinzugefügt' : 'Aus Favoriten entfernt'); },
     'fav-filter': () => { ui.favOnly = !ui.favOnly; renderStammdaten(); },
     'view-location': (d) => viewRelation(d.id, true),
+    'view-newsletter': (d) => viewNewsletter(d.id),
     'view-partner': (d) => viewRelation(d.id, false),
     'nl-view': (d) => { ui.nlView = d.v; try { localStorage.setItem('azakistable.nlView', d.v); } catch {} renderNewsletter(); },
     'stamm-view': (d) => { ui.stammView = d.v; try { localStorage.setItem('azakistable.stammView2', d.v); } catch {} renderStammdaten(); },
