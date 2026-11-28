@@ -1303,3 +1303,47 @@ dialog.post-dialog .media-stage { justify-self: center; }
 .rc-addtitle { font-size: 1.1rem; font-weight: 500; letter-spacing: -.01em; }
 .rc-addbar .round.dark { width: 38px; height: 38px; font-size: 1.2rem; }
 .rc-k { color: var(--muted); font-size: .72rem; margin-right: .25rem; }
+
+/* ---------- Favoriten: Stern auf dem Bild, Chip ---------- */
+.rel-card .card-img { position: relative; }
+.fav-btn {
+  position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.92); color: var(--text); display: grid; place-items: center;
+  opacity: 0; transform: scale(.85); transition: opacity .18s ease, transform .18s ease, background .15s ease;
+}
+.fav-btn svg { fill: none; }
+.rel-card:hover .fav-btn, .rel-card:focus-within .fav-btn, .fav-btn.on { opacity: 1; transform: none; }
+.fav-btn:hover { background: #fff; transform: scale(1.08) !important; }
+.fav-btn.on { background: var(--btn); color: #F2C14E; }
+.fav-btn.on svg { fill: #F2C14E; stroke: #F2C14E; }
+@media (hover: none) { .fav-btn { opacity: 1; transform: none; } }
+.fav-chip { display: inline-flex; align-items: center; gap: .35rem; }
+.fav-chip svg { fill: none; }
+.fav-chip.active svg { fill: #F2C14E; stroke: #F2C14E; }
+.fav-mini { color: #D9A520; }
+
+/* ---------- Leichte Hover-Effekte für alles Klickbare ---------- */
+.btn, .round, .pill, .pill-btn, .link-pill, .segmented button, .tabs button, .menu a, .side-toggle,
+.tile[data-a], .card[data-a], .event-card, .entity, .rc-row, .rr, .ev-card, .kcard, .nb-tpl, .thumb, .tile-post,
+.story, .media-thumb, .nb-img-pick button, .mini, .plan-tile, .photo, .kpi, .post-row, .add-card, .dd-item {
+  transition: background-color .15s ease, color .15s ease, transform .18s ease, box-shadow .18s ease, opacity .15s ease, filter .15s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active, .round:active, .pill-btn:active { transform: translateY(0) scale(.98); }
+.round:hover { transform: scale(1.06); }
+.pill-btn:hover { background: #000; transform: translateY(-1px); }
+.link-pill:hover { transform: translateY(-1px); }
+a.pill:hover, .nb-add-btn:hover { transform: translateY(-1px); }
+.event-card:hover, .entity:hover, .ev-card:hover, .nb-tpl:hover, .kpi:hover { transform: translateY(-2px); }
+.kcard:hover, .rr:hover { transform: translateY(-1px); }
+.rc-row:not(.active):hover { transform: translateY(-1px); background: #FDFCFA; }
+.plan-tile:hover, .photo:hover { filter: brightness(1.04); }
+.thumb:hover, .media-thumb:hover, .nb-img-pick button:hover, .story:hover span { transform: scale(1.04); }
+.post-row:hover { background: var(--surface-2); border-radius: 12px; }
+.menu a:hover { transform: translateX(2px); }
+.menu a.active:hover { transform: none; }
+.add-card:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover, .round:hover, .pill-btn:hover, .event-card:hover, .entity:hover, .ev-card:hover, .kcard:hover, .rr:hover,
+  .rc-row:hover, .menu a:hover, .add-card:hover, .kpi:hover, .link-pill:hover, a.pill:hover { transform: none !important; }
+}
