@@ -919,7 +919,7 @@
       content = `<div class="entity-grid">${list.map((l) => {
         const used = state.events.filter((e) => e.locationId === l.id);
         return `<div class="card entity" data-a="edit-location" data-id="${l.id}" tabindex="0">
-          ${l.image ? `<div class="post-thumb" style="width:100%;height:140px;border-radius:10px;background-image:url('${esc(safeUrl(l.image))}')"></div>` : ''}
+          ${l.image ? `<div class="card-img" style="background-image:url('${esc(safeUrl(l.image))}')"></div>` : ''}
           <div class="top"><h3>${esc(l.name)}</h3>${badge(l.status, LOC_STATUS_CLS[l.status])}</div>
           <div class="lines">
             ${l.address ? `<div>📍 ${esc(l.address)}</div>` : ''}
