@@ -1745,6 +1745,20 @@
   // ====================================================================
   const projectOpts = () => [['', 'Allgemein (ohne Projekt)'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])];
 
+  // Farben für Tasks: Status-Chips und eine feste Pastellfarbe pro Event
+  const TASK_STATUS_LABEL = { todo: 'To do', doing: 'In Arbeit', done: 'Erledigt' };
+  const TASK_STATUS_CLS = { todo: 'sand', doing: 'sky', done: 'sage' };
+  const EVENT_PALETTE = [
+    ['#F4D9DC', '#8E4A55'], ['#E1EADB', '#4D6B45'], ['#DFE7EE', '#44617A'], ['#EADFF2', '#6B4D80'],
+    ['#F6E2CF', '#8A5A2B'], ['#D8EEEA', '#3E6B63'], ['#F3E8CC', '#84652A'], ['#E8E2F7', '#5B4F8F'],
+  ];
+  const eventChipStyle = (e) => {
+    if (!e) return 'background:#ECEBE7;color:#6F6C66';
+    let h = 0; for (const c of e.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const [bg, fg] = EVENT_PALETTE[h % EVENT_PALETTE.length];
+    return `background:${bg};color:${fg}`;
+  };
+
   function editTask(eid, tid) {
     const k = tid ? findTask(eid, tid) : null;
     openForm({
@@ -1786,9 +1800,10 @@
       .sort((a, b) => (a.k.due || '9999').localeCompare(b.k.due || '9999'));
     const card = ({ k, e }, key) => `
       <article class="kcard" draggable="true" data-e="${e ? e.id : ''}" data-t="${k.id}" tabindex="0">
+        <div class="kchips">${badge(TASK_STATUS_LABEL[key], TASK_STATUS_CLS[key])}${k.due && key !== 'done' && k.due < t ? badge('Überfällig', 'red') : ''}</div>
         <div class="ktext">${esc(k.text)}</div>
         <div class="kmeta">
-          <span class="pill small-pill">${esc(e ? e.title : 'Allgemein')}</span>
+          <span class="ev-chip" style="${eventChipStyle(e)}">${esc(e ? e.title : 'Allgemein')}</span>
           ${k.due ? `<span class="small ${key !== 'done' && k.due < t ? 'overdue' : 'muted'}">${fmtShort(k.due)}</span>` : ''}
         </div>
         <div class="kmove">
@@ -1811,7 +1826,7 @@
         ${TASK_COLS.map(([key, label]) => {
           const list = col(key);
           return `<section class="kcol" data-col="${key}">
-            <div class="kcol-head"><h2 class="tile-title">${label}</h2><span class="pill">${list.length}</span></div>
+            <div class="kcol-head"><h2 class="tile-title"><i class="kdot ${TASK_STATUS_CLS[key]}"></i>${label}</h2>${badge(String(list.length), TASK_STATUS_CLS[key])}</div>
             <div class="kcards">${list.map((x) => card(x, key)).join('') || '<div class="kempty">Hierher ziehen</div>'}</div>
             ${key === 'todo' ? `<form class="kadd" id="quickTask"><input name="text" placeholder="+ Schnell hinzufügen …" aria-label="Neue Aufgabe"></form>` : ''}
           </section>`;
