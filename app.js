@@ -167,7 +167,13 @@
 
 // Einmalig: Beispiel-Mitglieder (erfundene Daten, @example.com) für die Community-Übersicht
 function seedMembers(st) {
-  if (st.seeds.members1) return st;
+    const JOBS = { Lena: 'Grafikdesignerin', Mira: 'Architektin', Sofia: 'Studium Kommunikationsdesign', Jonas: 'Fotograf',
+      Aylin: 'Studium BWL', Clara: 'Lehrerin', Nora: 'Product Managerin', Elif: 'Studium Medizin' };
+    if (!st.seeds.jobs1) {
+      st.members.forEach((m) => { if (!m.job && /Beispiel-Person/.test(m.notes || '') && JOBS[m.first]) m.job = JOBS[m.first]; });
+      st.seeds.jobs1 = true;
+    }
+    if (st.seeds.members1) return st;
   st.seeds.members1 = true;
   if (st.members.length) return st;
   [
@@ -175,7 +181,7 @@ function seedMembers(st) {
     ['Jonas', 'Beispiel', 31, '@jonas.beispiel'], ['Aylin', 'Muster', 25, '@aylin.muster'], ['Clara', 'Test', 38, ''],
     ['Nora', 'Probe', 30, '@nora.probe'], ['Elif', 'Beispiel', 28, '@elif.beispiel'],
   ].forEach(([first, last, age, insta]) => st.members.push({
-    id: uid(), first, last, age: String(age), insta, email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
+    id: uid(), first, last, job: JOBS[first] || '', age: String(age), insta, email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
     since: today(), newsletter: true, notes: 'Beispiel-Person – kannst du löschen.',
   }));
   return st;
@@ -2415,7 +2421,7 @@ ${blocks}
     const q = (ui.memberSearch || '').trim().toLowerCase();
     const all = state.members.map((m) => ({ m, t: memberTickets(m) }));
     const list = all.filter(({ m, t }) => (f === 'alle' || (f === 'ticket' ? t.qty > 0 : t.qty === 0))
-      && (!q || `${m.first} ${m.last} ${m.insta} ${m.email}`.toLowerCase().includes(q)))
+      && (!q || `${m.first} ${m.last} ${m.insta} ${m.email} ${m.job || ''}`.toLowerCase().includes(q)))
       .sort((a, b) => (a.m.last || '').localeCompare(b.m.last || '') || (a.m.first || '').localeCompare(b.m.first || ''));
     const withTicket = all.filter(({ t }) => t.qty > 0).length;
     const ages = state.members.map((m) => num(m.age)).filter((a) => a > 0);
@@ -2423,6 +2429,7 @@ ${blocks}
     const cols = [
       { key: 'first', label: 'Vorname', w: 'minmax(110px, 1fr)' },
       { key: 'last', label: 'Nachname', w: 'minmax(110px, 1fr)' },
+      { key: 'job', label: 'Beruf / Studium', w: 'minmax(130px, 1.1fr)', ph: 'z. B. Designerin, BWL-Studium' },
       { key: 'age', label: 'Alter', type: 'number', num: true, w: 'minmax(56px, .4fr)', show: (v) => v === '' ? '' : String(num(v)) },
       { key: 'insta', label: 'Instagram', w: 'minmax(120px, 1fr)', ph: '@handle', show: (v) => v ? `<a href="${esc(instaUrl(handleOf(v)))}" target="_blank" rel="noopener" data-stop>@${esc(handleOf(v))}</a>` : '' },
       { key: 'email', label: 'E-Mail', type: 'email', w: 'minmax(150px, 1.3fr)' },
@@ -2454,7 +2461,7 @@ ${blocks}
     $('#memberCsv').addEventListener('change', async (ev) => { const file = ev.target.files[0]; if (file) importMembersCsv(await file.text()); });
     bindRowCards(app, 'member', {
       list: () => state.members,
-      onAdd: () => { const m = { id: uid(), first: '', last: '', age: '', insta: '', email: '', since: today(), newsletter: true, _new: true }; state.members.unshift(m); return m; },
+      onAdd: () => { const m = { id: uid(), first: '', last: '', job: '', age: '', insta: '', email: '', since: today(), newsletter: true, _new: true }; state.members.unshift(m); return m; },
       onSave: (m) => { delete m._new; m.insta = m.insta ? '@' + handleOf(m.insta) : ''; if (!m.first.trim() && !m.last.trim()) m.first = 'Neues Mitglied'; },
       onDelete: (id) => { state.members = state.members.filter((x) => x.id !== id); },
       rerender: renderCommunity,
@@ -2468,7 +2475,7 @@ ${blocks}
     const find = (...keys) => head.findIndex((h) => keys.some((k) => h === k || h.includes(k)));
     const c = {
       first: find('vorname', 'first name', 'firstname', 'first'), last: find('nachname', 'last name', 'lastname', 'surname', 'last'),
-      name: find('name', 'full name'), age: find('alter', 'age'), insta: find('instagram', 'insta', 'ig'), email: find('e-mail', 'email', 'mail'),
+      name: find('name', 'full name'), age: find('alter', 'age'), job: find('beruf', 'studium', 'job', 'occupation', 'tätigkeit'), insta: find('instagram', 'insta', 'ig'), email: find('e-mail', 'email', 'mail'),
     };
     if (c.first < 0 && c.last < 0 && c.name < 0 && c.email < 0) return toast('Spalten nicht erkannt (z. B. Vorname, Nachname, E-Mail)');
     const known = new Set(state.members.map((m) => normTxt(m.email)).filter(Boolean));
@@ -2479,7 +2486,7 @@ ${blocks}
       const email = c.email >= 0 ? String(r[c.email] || '').trim() : '';
       if (!first && !last && !email) return;
       if (email && known.has(normTxt(email))) { skipped++; return; }
-      state.members.push({ id: uid(), first: String(first).trim(), last: String(last).trim(), age: c.age >= 0 ? String(r[c.age] || '').trim() : '', insta: c.insta >= 0 && r[c.insta] ? '@' + handleOf(r[c.insta]) : '', email, since: today(), newsletter: true });
+      state.members.push({ id: uid(), first: String(first).trim(), last: String(last).trim(), job: c.job >= 0 ? String(r[c.job] || '').trim() : '', age: c.age >= 0 ? String(r[c.age] || '').trim() : '', insta: c.insta >= 0 && r[c.insta] ? '@' + handleOf(r[c.insta]) : '', email, since: today(), newsletter: true });
       if (email) known.add(normTxt(email));
       added++;
     });
