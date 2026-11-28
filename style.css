@@ -1279,3 +1279,9 @@ dialog.post-dialog .media-stage { justify-self: center; }
 .rr-head { padding-left: 10px; }
 .rc-head .rc-actions .round.sm { width: 26px; height: 26px; font-size: .85rem; }
 .rc-head .rc-actions .btn.sm { padding: .2rem .6rem; font-size: .72rem; background: var(--surface); }
+
+/* Event-Ansicht: Budget-Zahlen als kleine Cards */
+.read-kv { gap: 8px; }
+.read-kv > div { background: var(--surface-2); border-radius: 16px; padding: .75rem .9rem; display: grid; gap: .35rem; }
+.read-kv > div .small { font-size: .74rem; }
+.read-kv .big-text { font-size: 1.35rem; }
