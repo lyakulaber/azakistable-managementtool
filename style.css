@@ -1139,3 +1139,10 @@ dialog.post-dialog .media-stage { justify-self: center; }
 .nb-device { background: var(--surface); border-radius: 24px; padding: 10px; display: grid; gap: 8px; max-height: calc(100vh - 24px); overflow: auto; }
 .nb-mailhead { display: grid; gap: .1rem; padding: .5rem .7rem; background: var(--surface-2); border-radius: 14px; }
 #nbFrame { width: 100%; min-height: 600px; border: 0; border-radius: 16px; background: #F3F3F1; display: block; }
+
+/* Project-Cards: Aufgaben eigene Zeile, Öffnen-Button separat unten */
+.card-tasks { display: flex; align-items: center; gap: .55rem; font-size: .84rem; margin-top: auto; }
+.card-tasks .grow { flex: 1; display: grid; gap: .35rem; min-width: 0; }
+.card-tasks .progress { height: 4px; }
+.card-foot { display: flex; justify-content: flex-end; margin-top: .5rem; }
+.card-foot .pill-btn { padding: .5rem 1.2rem; }
