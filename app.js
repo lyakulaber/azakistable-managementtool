@@ -688,7 +688,7 @@ if (st.seeds.venue1) return st;
               <button class="round dark" data-a="open-website" title="Website öffnen" aria-label="Website öffnen">${icon('globe', 17)}</button>
             </div>
           </div>
-          <h1 class="display">Hallo Fulya.</h1>
+          <h1 class="display">Hallo, Fulya</h1>
           <p class="lead">${lead.slice(0, -1).join(', ')}${lead.length > 1 ? ' und ' : ''}${lead[lead.length - 1]}.</p>
           <div class="kpis">
             <a class="kpi" href="#/projects"><span>Events in Planung</span><b>${active.length}</b></a>
