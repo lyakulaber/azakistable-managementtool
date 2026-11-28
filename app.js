@@ -437,7 +437,7 @@ if (st.seeds.venue1) return st;
   // ====================================================================
   // Router
   // ====================================================================
-  const ui = { eventTab: 'overview', lastEvent: null, eventFilter: 'aktiv', eventSearch: '', stammTab: 'locations', partnerCat: 'alle', stammSearch: '', socialView: 'liste', stammView: (() => { try { return localStorage.getItem('azakistable.stammView2') || 'table'; } catch { return 'table'; } })() };
+  const ui = { eventTab: 'overview', lastEvent: null, eventFilter: 'aktiv', eventSearch: '', stammTab: 'locations', partnerCat: 'alle', stammSearch: '', socialView: 'liste', nlView: (() => { try { return localStorage.getItem('azakistable.nlView') || 'table'; } catch { return 'table'; } })(), stammView: (() => { try { return localStorage.getItem('azakistable.stammView2') || 'table'; } catch { return 'table'; } })() };
 
   function route() {
     const [page, id] = location.hash.replace(/^#\/?/, '').split('/');
@@ -2395,7 +2395,7 @@ ${blocks}
     const upcoming = list.filter((n) => n.status !== 'Versendet').sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
     const sent = list.filter((n) => n.status === 'Versendet').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const card = (n) => {
-      const ev = eventById(n.eventId);
+      const ev = eventById(n.eventId || (n.blocks || []).find((b) => b.type === 'event')?.eventId);
       return `<div class="card entity nl-card" data-a="edit-newsletter" data-id="${n.id}" tabindex="0">
         <div class="card-img" style="background-image:url('${esc(safeUrl(n.image) || (ev ? coverFor(ev) : pickImage(n.id)))}')"></div>
         <div class="chip-row">${badge(n.status, NL_STATUS_CLS[n.status])}</div>
@@ -2419,9 +2419,34 @@ ${blocks}
         <div class="tile"><div class="small muted">Nächster Versand</div><div class="big-text">${upcoming[0]?.date ? fmtShort(upcoming[0].date) : '–'}</div><div class="small muted ellipsis">${esc(upcoming[0]?.subject || 'Noch nichts geplant')}</div></div>
         <div class="tile"><div class="small muted">Versendet</div><div class="big-text">${sent.length}</div><div class="small muted">insgesamt</div></div>
       </div>
-      <h2 class="tile-title section-title">Als Nächstes</h2>
-      <div class="entity-grid">${upcoming.map(card).join('')}<button class="add-card" data-a="new-newsletter">+ Newsletter planen</button></div>
-      ${sent.length ? `<h2 class="tile-title section-title">Versendet</h2><div class="entity-grid">${sent.map(card).join('')}</div>` : ''}`;
+      <div class="tabs-row">
+        <h2 class="tile-title" style="margin:0">Als Nächstes</h2>
+        <div class="segmented" role="group" aria-label="Ansicht">
+          <button data-a="nl-view" data-v="cards" class="${ui.nlView !== 'table' ? 'active' : ''}">Cards</button>
+          <button data-a="nl-view" data-v="table" class="${ui.nlView === 'table' ? 'active' : ''}">Tabelle</button>
+        </div>
+      </div>
+      ${ui.nlView === 'table' ? nlTable(upcoming) : `<div class="entity-grid">${upcoming.map(card).join('')}<button class="add-card" data-a="new-newsletter">+ Newsletter planen</button></div>`}
+      ${sent.length ? `<h2 class="tile-title section-title">Versendet</h2>${ui.nlView === 'table' ? nlTable(sent) : `<div class="entity-grid">${sent.map(card).join('')}</div>`}` : ''}`;
+  }
+
+  // Newsletter als Tabelle (Zeilen-Cards mit Bild links)
+  function nlTable(list) {
+    const t = today();
+    if (!list.length) return '<div class="rc-empty">Noch nichts geplant.</div>';
+    return `<div class="rr-wrap"><div class="rr-head rr-nl"><span></span><span>Betreff</span><span>Vorschautext</span><span>Versand</span><span>Empfänger</span><span>Event</span><span></span></div>
+      <div class="rr-list">${list.map((n) => {
+        const ev = eventById(n.eventId || (n.blocks || []).find((b) => b.type === 'event')?.eventId);
+        return `<div class="rr rr-nl" data-a="edit-newsletter" data-id="${n.id}" tabindex="0">
+          <div class="rr-img" style="background-image:url('${esc(safeUrl(n.image) || (ev ? coverFor(ev) : pickImage(n.id)))}')"></div>
+          <div class="rr-name"><strong class="ellipsis">${esc(n.subject)}</strong>${badge(n.status, NL_STATUS_CLS[n.status])}</div>
+          <div class="ellipsis muted">${esc(n.preheader) || '–'}</div>
+          <div class="${n.status !== 'Versendet' && n.date && n.date < t ? 'overdue' : ''}">${n.date ? fmtShort(n.date) + (n.time ? ', ' + esc(n.time) : '') : '–'}</div>
+          <div class="ellipsis">${esc(n.audience || 'Alle')}</div>
+          <div class="ellipsis">${ev ? `<span class="ev-chip" style="${eventChipStyle(ev)}">${esc(ev.title)}</span>` : '<span class="muted">–</span>'}</div>
+          <span class="pill-btn">Öffnen</span>
+        </div>`;
+      }).join('')}</div></div>`;
   }
 
   function openWebsite() {
@@ -2675,6 +2700,7 @@ ${blocks}
     'fav-filter': () => { ui.favOnly = !ui.favOnly; renderStammdaten(); },
     'view-location': (d) => viewRelation(d.id, true),
     'view-partner': (d) => viewRelation(d.id, false),
+    'nl-view': (d) => { ui.nlView = d.v; try { localStorage.setItem('azakistable.nlView', d.v); } catch {} renderNewsletter(); },
     'stamm-view': (d) => { ui.stammView = d.v; try { localStorage.setItem('azakistable.stammView2', d.v); } catch {} renderStammdaten(); },
     'partner-cat': (d) => { ui.partnerCat = d.c; renderStammdaten(); },
     'add-color': () => { state.brand.colors.push({ id: uid(), name: 'Neue Farbe', hex: '#CCCCCC', usage: '' }); save(); renderCI(); },
