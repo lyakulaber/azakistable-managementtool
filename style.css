@@ -1222,3 +1222,20 @@ dialog.post-dialog .media-stage { justify-self: center; }
 .bh-legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .4rem; vertical-align: 0; }
 .dot.paid { background: var(--btn); } .dot.plan { background: #A9A59D; } .dot.free { background: var(--surface-2); box-shadow: inset 0 0 0 1px #D3D0C9; }
 .bh-sep { width: 1px; height: 14px; background: var(--border); }
+
+/* Newsletter: Griff zum Verschieben, Drop-Markierung */
+.nb-title { display: flex; align-items: center; gap: .5rem; }
+.nb-handle {
+  width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: var(--muted);
+  cursor: grab; touch-action: none;
+}
+.nb-handle:hover { background: var(--surface-2); color: var(--text); }
+.nb-handle:active { cursor: grabbing; }
+.nb-handle:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.nb-block { position: relative; transition: opacity .15s; }
+.nb-block.dragging { opacity: .4; }
+.nb-block.drop-before::before, .nb-block.drop-after::after {
+  content: ''; position: absolute; left: 12px; right: 12px; height: 3px; border-radius: 3px; background: var(--btn);
+}
+.nb-block.drop-before::before { top: -7px; }
+.nb-block.drop-after::after { bottom: -7px; }
