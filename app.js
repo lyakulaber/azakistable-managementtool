@@ -251,6 +251,13 @@
   }
   window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
   $('#menuBtn').addEventListener('click', () => document.body.classList.add('menu-open'));
+  // Menü ein-/ausklappen (Desktop), Zustand merken
+  try { if (localStorage.getItem('azakistable.collapsed') === '1') document.body.classList.add('collapsed'); } catch {}
+  $('#collapseBtn').addEventListener('click', () => {
+    if (window.matchMedia('(max-width: 860px)').matches) { document.body.classList.remove('menu-open'); return; }
+    const c = document.body.classList.toggle('collapsed');
+    try { localStorage.setItem('azakistable.collapsed', c ? '1' : '0'); } catch {}
+  });
   $('#scrim').addEventListener('click', () => document.body.classList.remove('menu-open'));
 
   // Felder mit data-bind automatisch in ein Objekt speichern
