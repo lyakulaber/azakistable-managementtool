@@ -2419,9 +2419,9 @@ ${blocks}
         <div class="tile"><div class="small muted">Nächster Versand</div><div class="big-text">${upcoming[0]?.date ? fmtShort(upcoming[0].date) : '–'}</div><div class="small muted ellipsis">${esc(upcoming[0]?.subject || 'Noch nichts geplant')}</div></div>
         <div class="tile"><div class="small muted">Versendet</div><div class="big-text">${sent.length}</div><div class="small muted">insgesamt</div></div>
       </div>
-      <h2 class="tile-title" style="margin:.5rem 0 .75rem">Als Nächstes</h2>
+      <h2 class="tile-title section-title">Als Nächstes</h2>
       <div class="entity-grid">${upcoming.map(card).join('')}<button class="add-card" data-a="new-newsletter">+ Newsletter planen</button></div>
-      ${sent.length ? `<h2 class="tile-title" style="margin:1.5rem 0 .75rem">Versendet</h2><div class="entity-grid">${sent.map(card).join('')}</div>` : ''}`;
+      ${sent.length ? `<h2 class="tile-title section-title">Versendet</h2><div class="entity-grid">${sent.map(card).join('')}</div>` : ''}`;
   }
 
   function openWebsite() {
