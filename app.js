@@ -568,7 +568,7 @@ if (st.seeds.venue1) return st;
       else if (f.type === 'chips') return `<div class="${cls}"><span>${esc(f.label)}</span>
           <div class="segmented chip-field" data-chips="${f.name}">${f.options.map((o) => `<button type="button" data-v="${esc(o)}" class="${o === val ? 'active' : ''}">${esc(o)}</button>`).join('')}</div>
           <input type="hidden" name="${f.name}" value="${esc(val)}"></div>`;
-      else if (f.type === 'media') return `<div class="${cls} media-field" data-media="${f.name}">
+      else if (f.type === 'media') return `<div class="${cls} media-field" data-media="${f.name}">${f.showLabel ? `<span class="media-title">${esc(f.label)}</span>` : ''}
           <input type="hidden" name="${f.name}" value="${esc(JSON.stringify(Array.isArray(val) ? val : []))}">
           <input type="file" accept="image/*,video/*" multiple class="hidden" data-media-file>
           <div class="media-stage"></div><div class="media-strip"></div></div>`;
@@ -1362,7 +1362,7 @@ if (st.seeds.venue1) return st;
   // Stammdaten
   // ====================================================================
   const LOC_FIELDS = [
-    { name: 'photos', label: 'Bilder', type: 'media', full: true },
+    { name: 'photos', label: 'Moodboard', type: 'media', full: true, showLabel: true },
     { name: 'name', label: 'Name', required: true, full: true },
     { name: 'address', label: 'Adresse', full: true },
     { name: 'city', label: 'Stadt', placeholder: 'z. B. Bielefeld' },
@@ -1377,7 +1377,7 @@ if (st.seeds.venue1) return st;
     { name: 'notes', label: 'Notizen', type: 'textarea', full: true, placeholder: 'Licht, Küche, Ausstattung, Vor- & Nachteile …' },
   ];
   const PARTNER_FIELDS = [
-    { name: 'photos', label: 'Bilder', type: 'media', full: true },
+    { name: 'photos', label: 'Moodboard', type: 'media', full: true, showLabel: true },
     { name: 'name', label: 'Unternehmen', required: true, full: true },
     { name: 'category', label: 'Kategorie', type: 'select', options: PARTNER_CATS },
     { name: 'rating', label: 'Bewertung', type: 'select', options: [['0', '–'], ['1', '★'], ['2', '★★'], ['3', '★★★'], ['4', '★★★★'], ['5', '★★★★★']] },
@@ -1497,7 +1497,8 @@ if (st.seeds.venue1) return st;
         </div>
         <div class="detail-scroll">
           <div class="card-img detail-img" style="background-image:url('${esc(safeUrl(x.image) || pickImage(x.id))}')"></div>
-          ${photosOf(x).length > 1 ? `<div class="detail-thumbs">${photosOf(x).map((m) => m.type === 'video'
+          ${photosOf(x).length ? `<div class="detail-mood-head"><span>Moodboard</span><span class="small muted">${photosOf(x).length} ${photosOf(x).length === 1 ? 'Bild' : 'Bilder'}</span></div>` : ''}
+          ${photosOf(x).length ? `<div class="detail-mood">${photosOf(x).map((m) => m.type === 'video'
             ? `<video src="${m.src}" ${m.poster ? `poster="${m.poster}"` : ''} controls playsinline></video>`
             : `<img src="${esc(safeUrl(m.src))}" alt="" data-a="zoom" loading="lazy">`).join('')}</div>` : ''}
           <div class="chip-row">${isLoc ? badge(x.status, LOC_STATUS_CLS[x.status]) : badge(x.category, 'rose')}</div>
