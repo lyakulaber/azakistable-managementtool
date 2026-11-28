@@ -2296,7 +2296,7 @@ ${blocks}
     app.innerHTML = `
       <a class="back" href="#/newsletter">← Newsletter</a>
       <div class="page-head">
-        <div style="flex:1;min-width:260px"><input class="title-input" id="nbSubject" value="${esc(n.subject)}" placeholder="Betreff" aria-label="Betreff"></div>
+        <div style="flex:1;min-width:260px"><h1 id="nbTitle">${esc(n.subject) || 'Neuer Newsletter'}</h1></div>
         <div class="actions">
           <button class="btn" data-a="nl-meta" data-id="${n.id}">Versand & Status</button>
           <button class="btn" data-a="nl-preview" data-id="${n.id}">Vorschau ↗</button>
@@ -2306,6 +2306,8 @@ ${blocks}
       <div class="nb">
         <div class="nb-left">
           <section class="tile nb-meta">
+            <div class="nb-block-head"><span class="pill">Betreff</span></div>
+            <input class="nb-subject" id="nbSubject" value="${esc(n.subject)}" placeholder="Betreff der E-Mail" aria-label="Betreff">
             <label class="field">Vorschautext im Posteingang<input id="nbPre" value="${esc(n.preheader || '')}" placeholder="Ein Satz, der neben dem Betreff erscheint"></label>
             <div class="chips">${badge(n.status, NL_STATUS_CLS[n.status])}<span class="small muted">${n.date ? 'Versand ' + fmtLong(n.date) + (n.time ? ', ' + esc(n.time) + ' Uhr' : '') : 'Kein Versanddatum'} · ${esc(n.audience || 'Alle')}</span></div>
           </section>
@@ -2337,7 +2339,7 @@ ${blocks}
     const refresh = (now) => { clearTimeout(t); t = setTimeout(() => { frame.srcdoc = newsletterHtml(n); }, now ? 0 : 250); };
     refresh(true);
     frame.addEventListener('load', () => { try { frame.style.height = frame.contentDocument.documentElement.scrollHeight + 'px'; } catch {} });
-    $('#nbSubject').addEventListener('input', (ev) => { n.subject = ev.target.value; $('#nbHeadSubject').textContent = n.subject; save(); refresh(); });
+    $('#nbSubject').addEventListener('input', (ev) => { n.subject = ev.target.value; $('#nbHeadSubject').textContent = n.subject; $('#nbTitle').textContent = n.subject || 'Neuer Newsletter'; save(); refresh(); });
     $('#nbPre').addEventListener('input', (ev) => { n.preheader = ev.target.value; $('#nbHeadPre').textContent = n.preheader; save(); refresh(); });
     // Drag & Drop am Griff
     const list = $('.nb-blocks', app);
