@@ -935,3 +935,13 @@ select:focus, select:focus-visible { border-color: transparent; outline: none; b
   .kpi { min-height: 74px; padding: .65rem .85rem; }
   .kpi b { font-size: 1.5rem; }
 }
+
+/* ---------- Cards breiter, mehr Innenabstand ---------- */
+.event-grid, .entity-grid { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 14px; }
+.event-card .body { padding: 1.15rem 1.3rem 1.3rem; gap: .55rem; }
+.entity { padding: 1.3rem; gap: .55rem; }
+.card-img { margin: calc(-1.3rem + 4px) calc(-1.3rem + 4px) .5rem; height: 150px; }
+.icon-list { gap: .5rem; margin: .3rem 0 .5rem; }
+.pillbar { padding: 5px 5px 5px .7rem; }
+.g-body { padding: .85rem .9rem .8rem; }
+.kcard { padding: 1rem 1.1rem .8rem; }
