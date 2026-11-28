@@ -1099,13 +1099,13 @@ function seedMembers(st) {
   // Zeilen-Cards: Kopf als Card, jede Position eigene Card, Plus oben rechts,
   // Klick = aktiv (Felder bearbeiten) mit rundem Speichern-Button, schwarze Summen-Card
   // ====================================================================
-  function rowCards({ key, cols, groups, active, addLabel, empty, totalHtml, extraHead = '' }) {
+  function rowCards({ key, cols, groups, active, addLabel, empty, totalHtml, extraHead = '', head = true, addTitle = '' }) {
     const tmpl = cols.map((c) => c.w || 'minmax(0, 1fr)').join(' ') + ' 76px';
     const cell = (c, it, editing) => {
       const v = it[c.key] ?? '';
       if (!editing || c.readonly) {
         const shown = c.show ? c.show(v, it) : esc(v);
-        return `<div class="rc-cell ${c.num ? 'num' : ''}">${shown !== '' && shown != null ? shown : '<span class="muted">–</span>'}</div>`;
+        return `<div class="rc-cell ${c.num ? 'num' : ''}">${shown !== '' && shown != null ? shown : (head ? '<span class="muted">–</span>' : '')}</div>`;
       }
       if (c.type === 'select') return `<div class="rc-cell"><select data-k="${c.key}" aria-label="${esc(c.label)}">${opts(c.options, v)}</select></div>`;
       if (c.type === 'check') return `<div class="rc-cell"><label class="rc-check"><input type="checkbox" data-k="${c.key}" ${v ? 'checked' : ''}> ${esc(c.label)}</label></div>`;
@@ -1121,10 +1121,11 @@ function seedMembers(st) {
       </div>`;
     };
     return `<div class="rc" data-rc-wrap="${key}">
-      <div class="rc-head" style="grid-template-columns:${tmpl}">
-        ${cols.map((c) => `<div class="${c.num ? 'num' : ''}">${esc(c.label)}</div>`).join('')}
-        <div class="rc-actions">${extraHead}<button class="round sm dark" data-rc-add="${key}" title="${esc(addLabel)}" aria-label="${esc(addLabel)}">+</button></div>
-      </div>
+      <div class="rc-addbar"><span class="rc-addtitle">${esc(addTitle || '')}</span>
+        <div class="rc-actions">${extraHead}<button class="round dark" data-rc-add="${key}" title="${esc(addLabel)}" aria-label="${esc(addLabel)}">+</button></div></div>
+      ${head ? `<div class="rc-head" style="grid-template-columns:${tmpl}">
+        ${cols.map((c) => `<div class="${c.num ? 'num' : ''}">${esc(c.label)}</div>`).join('')}<div></div>
+      </div>` : ''}
       ${groups.some((g) => g.items.length) ? groups.map((g) => `${g.name ? `<div class="rc-group"><span>${esc(g.name)}</span>${g.sub ? `<span>${g.sub}</span>` : ''}</div>` : ''}${g.items.map(row).join('')}`).join('') : `<div class="rc-empty">${empty}</div>`}
       ${totalHtml ? `<div class="rc-total">${totalHtml}</div>` : ''}
     </div>`;
@@ -1170,8 +1171,8 @@ function seedMembers(st) {
       { key: 'label', label: 'Posten', w: 'minmax(140px, 1.6fr)', ph: 'z. B. Blumen' },
       { key: 'section', label: 'Section', type: 'select', options: sectionOpts(e), w: 'minmax(110px, 1fr)' },
       { key: 'partnerId', label: 'Partner', type: 'select', options: partnerOpts, w: 'minmax(110px, 1fr)', show: (v) => esc(partnerById(v)?.name || '') },
-      { key: 'planned', label: 'Geplant', type: 'number', num: true, w: 'minmax(80px, .7fr)', show: (v) => v === '' ? '' : eur(num(v)) },
-      { key: 'actual', label: 'Tatsächlich', type: 'number', num: true, w: 'minmax(80px, .7fr)', show: (v) => v === '' ? '' : eur(num(v)) },
+      { key: 'planned', label: 'Geplant', type: 'number', num: true, w: 'minmax(110px, .8fr)', show: (v) => v === '' ? '' : `<small class="rc-k">geplant</small> ${eur(num(v))}` },
+      { key: 'actual', label: 'Tatsächlich', type: 'number', num: true, w: 'minmax(120px, .8fr)', show: (v) => v === '' ? '' : `<small class="rc-k">tatsächlich</small> ${eur(num(v))}` },
       { key: 'paid', label: 'Bezahlt', type: 'check', w: 'minmax(80px, .6fr)', show: (v) => v ? badge('Bezahlt', 'sage') : badge('Offen', 'sand') },
     ];
     const groups = costSections(e).map(({ name, items }) => ({ name, items, sub: eur(items.reduce((s, c) => s + (num(c.actual) || num(c.planned)), 0)) }));
@@ -1182,34 +1183,22 @@ function seedMembers(st) {
     const base = Math.max(budget, used, 1);
     const pct = (v) => Math.max(0, Math.min(100, (v / base) * 100));
     body.innerHTML = `
-      <section class="tile bh">
-        <div class="bh-left">
-          <span class="small muted">Budget</span>
+      <section class="bk">
+        <div class="bk-card">
+          <span class="bk-label">Budget</span>
           ${ui.budgetEdit
             ? `<form class="bh-edit" id="bhForm"><span class="bh-cur">€</span><input id="bhInput" type="number" min="0" step="10" value="${esc(e.budget)}" placeholder="0" aria-label="Budget in Euro"><button class="round sm dark" title="Speichern" aria-label="Speichern">${icon('check', 14).replace(ICONS.check, '<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</button></form>`
-            : `<div class="bh-amount"><span>${budget ? eur(budget) : 'Noch kein Budget'}</span><button class="round sm" id="bhEdit" title="Budget ändern" aria-label="Budget ändern">${icon('pen', 15)}</button></div>`}
-          <span class="small ${free < 0 ? 'neg' : 'muted'}">${budget ? (free >= 0 ? `Noch <strong>${eur(free)}</strong> frei` : `<strong>${eur(-free)}</strong> über Budget`) : 'Trag ein Budget ein, dann rechnet alles automatisch mit.'}</span>
+            : `<div class="bk-value">${budget ? eur(budget) : '–'}<button class="round sm" id="bhEdit" title="Budget ändern" aria-label="Budget ändern">${icon('pen', 15)}</button></div>`}
         </div>
-        <div class="bh-right">
-          <div class="bh-bar ${free < 0 ? 'over' : ''}" role="img" aria-label="Bezahlt ${eur(paidSum)}, verplant ${eur(used)}, Budget ${eur(budget)}">
-            <div class="bh-paid" style="width:${pct(paidSum)}%"></div>
-            <div class="bh-plan" style="width:${pct(used - paidSum)}%"></div>
-            ${budget && used > budget ? `<div class="bh-mark" style="left:${pct(budget)}%"></div>` : ''}
-          </div>
-          <div class="bh-legend">
-            <span><i class="dot paid"></i>Bezahlt <strong>${eur(paidSum)}</strong></span>
-            <span><i class="dot plan"></i>Verplant <strong>${eur(used)}</strong></span>
-            <span><i class="dot free"></i>${free >= 0 ? 'Frei' : 'Drüber'} <strong>${budget ? eur(Math.abs(free)) : '–'}</strong></span>
-            <span class="bh-sep"></span>
-            <span>Einnahmen <strong>${eur(rev)}</strong></span>
-            <span>Ergebnis <strong class="${rev - used < 0 ? 'neg' : ''}">${eur(rev - used)}</strong></span>
-          </div>
-        </div>
+        <div class="bk-card"><span class="bk-label">Verplant</span><div class="bk-value">${eur(used)}</div></div>
+        <div class="bk-card ${free < 0 ? 'over' : ''}"><span class="bk-label">${free >= 0 ? 'Noch frei' : 'Über Budget'}</span><div class="bk-value">${budget ? eur(Math.abs(free)) : '–'}</div></div>
+        <div class="bk-bar ${free < 0 ? 'over' : ''}"><div style="width:${budget ? Math.min(100, (used / budget) * 100) : 0}%"></div></div>
+        <span class="bk-note">${budget ? `${Math.round((used / budget) * 100)} % des Budgets verplant` : 'Trag oben ein Budget ein – dann rechnet alles automatisch mit.'}</span>
       </section>
       ${rowCards({
-        key: 'cost', cols, groups, active: ui.rcActive, addLabel: 'Posten hinzufügen',
+        key: 'cost', cols, groups, active: ui.rcActive, addLabel: 'Posten hinzufügen', head: false, addTitle: 'Positionen',
         extraHead: e.costs.length === 0 ? `<button class="btn sm" data-a="cost-template" data-id="${e.id}">Typische Posten</button>` : '',
-        empty: 'Noch keine Kosten geplant – mit <strong>+</strong> oben rechts einen Posten anlegen.',
+        empty: 'Noch keine Kosten geplant – mit <strong>+</strong> eine Position anlegen.',
         totalHtml: `<span>Gesamt</span>
           <span><small>Geplant</small>${eur(planned)}</span>
           <span><small>Tatsächlich</small>${eur(actual)}</span>
@@ -1323,7 +1312,7 @@ function seedMembers(st) {
     body.innerHTML = `
       <div class="toolbar">${badge(sum('zugesagt') + ' zugesagt', 'sage')}${badge(sum('offen') + ' offen', 'sand')}${badge(sum('abgesagt') + ' abgesagt')}${cap ? badge(Math.max(0, cap - sum('zugesagt')) + ' Plätze frei', 'rose') : ''}</div>
       ${rowCards({
-        key: 'guest', cols, groups: [{ name: '', items: e.guests }], active: ui.rcActive, addLabel: 'Gast hinzufügen',
+        key: 'guest', cols, groups: [{ name: '', items: e.guests }], active: ui.rcActive, addLabel: 'Gast hinzufügen', addTitle: 'Gästeliste',
         empty: 'Noch keine Gäste – mit <strong>+</strong> oben rechts einen Gast anlegen.',
         totalHtml: `<span>Gesamt</span>
           <span><small>Zugesagt</small>${sum('zugesagt')} Pers.</span>
@@ -2449,7 +2438,7 @@ ${blocks}
         <div class="segmented">${[['alle', 'Alle'], ['ticket', 'Mit Ticket'], ['ohne', 'Ohne Ticket']].map(([k, l]) => `<button data-a="member-filter" data-f="${k}" class="${f === k ? 'active' : ''}">${l}</button>`).join('')}</div>
       </div>
       ${rowCards({
-        key: 'member', cols, groups: [{ name: '', items: list.map(({ m }) => m) }], active: ui.rcActive, addLabel: 'Mitglied hinzufügen',
+        key: 'member', cols, groups: [{ name: '', items: list.map(({ m }) => m) }], active: ui.rcActive, addLabel: 'Mitglied hinzufügen', addTitle: 'Mitglieder',
         empty: state.members.length ? 'Niemand passt zu diesem Filter.' : 'Noch keine Mitglieder – mit <strong>+</strong> oben rechts anlegen oder eine CSV aus deinem Newsletter-Tool importieren.',
         totalHtml: `<span>Gesamt</span><span><small>Mitglieder</small>${state.members.length}</span><span><small>Mit Ticket</small>${withTicket}</span><span><small>Ø Alter</small>${avgAge || '–'}</span>`,
       })}
