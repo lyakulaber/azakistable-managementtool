@@ -1268,13 +1268,18 @@
         <div class="actions"><a class="btn" href="assets/logo.png" download="azakis-table-logo.png">Logo herunterladen</a></div>
       </div>
       <div class="brand">
-        <section class="tile b-intro cream">
+        <section class="tile b-logo-tile">
+          <span class="b-label">Logo</span>
           <img class="b-logo" src="assets/logo.png" alt="Azakï's Table">
+        </section>
+
+        <section class="tile b-about">
+          <span class="b-label">Über uns</span>
           <p class="b-garamond b-lead">Azakï community goods bringing together tasteful foods and drinks and the creative community.</p>
           <p class="b-garamond">Serving specialty coffee, matcha, and a selection of healthy snacks, Azakï offers a place to work, meet, and connect. The space is designed for creative and anyone interested in exchanging ideas, building relationships, and becoming part of a local community.</p>
         </section>
 
-        <section class="tile b-slogan dark">
+        <section class="tile b-slogan">
           <span class="b-label">Slogan</span>
           <div class="b-slogan-text">FOR THE PEOPLE.</div>
         </section>
@@ -1290,7 +1295,7 @@
           <span class="b-label">Typografie</span>
           <div class="b-font"><div class="b-sample hand">Aa</div><div><strong>The Rose Atelier</strong><div class="small muted">Logo, Headlines, Schlagworte</div></div></div>
           <div class="b-font"><div class="b-sample garamond">Aa</div><div><strong>Apple Garamond Light</strong><div class="small muted">Fließtext, Statements</div></div></div>
-          <div class="b-font"><div class="b-sample sans">Aa</div><div><strong>Waka Sans</strong><div class="small muted">Interface, Social Captions</div></div></div>
+          <div class="b-font"><div class="b-sample sans">Aa</div><div><strong>Satoshi</strong><div class="small muted">Interface, Social Captions</div></div></div>
         </section>
 
         <section class="tile b-mood">
@@ -1312,7 +1317,7 @@
           ${values.map(([w, t]) => `<div class="b-value"><div class="b-hand">${w}</div><p class="b-garamond">${t}</p></div>`).join('')}
         </section>
 
-        <section class="tile b-personality cream">
+        <section class="tile b-personality">
           <span class="b-label">Brand Personality</span>
           <div class="b-personality-list">${personality.map((w) => `<div class="b-hand">${w}</div>`).join('')}</div>
         </section>
