@@ -296,6 +296,44 @@ if (st.seeds.venue1) return st;
 
   // Einmalig: recherchierte Locations in Bielefeld (Daten bitte vor Ort prüfen)
 function seedBielefeld(st) {
+  // Studio Sisu (Daten von studiosisu.de, Stand 28.11.2026)
+  if (!st.seeds.sisu1) {
+    if (!st.locations.some((l) => /studio sisu/i.test(l.name))) {
+      const W = 'https://studiosisu.de/wp-content/uploads/';
+      const photos = [
+        W + '2025/10/Studio-2-scaled.jpg',
+        W + 'elementor/thumbs/Studio-4-scaled-rczs8gupjrdze1bsvvtme2k89itrjr56hinatvunf8.jpg',
+        W + '2025/10/DSC00002-1200x1800-1.png',
+        W + '2025/10/DSC00002-1200x18002-1.png',
+        W + '2025/10/DSC00002-1200x18004-1.png',
+        W + '2025/10/DSC00002-1200x18005-1.png',
+        W + '2025/10/DSC00002-1200x18006-1.png',
+        W + '2025/10/DSC00002-1200x18007-1.png',
+      ].map((src) => ({ type: 'image', src }));
+      st.locations.push({
+        id: uid(), name: 'Studio Sisu', status: 'In Prüfung', fav: false,
+        address: 'Falkstraße 3A, 33602 Bielefeld', city: 'Bielefeld', capacity: '',
+        priceInfo: 'Events & Workshops auf Anfrage (Studio-Miete z. B. Non-Commercial 4 Std. 250 €, zzgl. MwSt.)',
+        contact: 'Team Studio Sisu (Kreativ Kollektiv GmbH)', phone: '', email: 'hallo@studiosisu.de',
+        website: 'https://studiosisu.de', instagram: '@studiosisu.bielefeld',
+        image: photos[0].src, photos,
+        notes: [
+          'Design-Tageslicht-Studio, 200 m², große Fenster, Designer-Möbel.',
+          'Voll ausgestattete Designküche mit Kochinsel, Geschirr, Gläsern und Siebträgermaschine – gut für Food- und Community-Events.',
+          'Esstisch mit 10 Stühlen, Sofa, zwei Sessel, Sitz-Donut, Fensterbank, Barhocker, Podeste, Fotowand.',
+          'Technik: Spottune-Soundanlage, großer Fernseher, Licht- und Fotoequipment.',
+          'Inklusive: Wasser, Kaffee, Tee, WLAN, alle Möbel und Accessoires.',
+          'Preise Studio-Miete (zzgl. MwSt.): Non-Commercial 2 Std. 150 € · 3 Std. 200 € · 4 Std. 250 € · 6 Std. 400 € · Verlängerung 65 €/Std. Commercial 2 Std. 280 € bis 12 Std. 1.100 €.',
+          'Ab 12 Personen Aufwandspauschale 50 €, ab 3 Std. Reinigungspauschale 75 €. Events & Workshops separat anfragen.',
+          'Stornierung: bis 7 Tage vorher kostenfrei, 6–2 Tage 50 %, ab 24 Std. 100 %.',
+          'Parken: 2 eigene Plätze (vorab Bescheid geben), sonst Rathaus-Parkhaus oder Tiefgarage Kesselbrink.',
+          'Besichtigung nach Absprache möglich. Kapazität für Events: bitte anfragen.',
+          'Quelle: studiosisu.de (Bilder von der Website verlinkt).',
+        ].join('\n'),
+      });
+    }
+    st.seeds.sisu1 = true;
+  }
   // Sparrenburg: echtes Foto (Wikimedia Commons, CC BY 2.5, Zefram)
   if (!st.seeds.sparrenburg1) {
     const sp = st.locations.find((l) => /sparrenburg/i.test(l.name));
