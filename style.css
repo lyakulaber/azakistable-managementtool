@@ -672,3 +672,4 @@ input[type=search]:focus, input[type=search]:focus-visible {
 .round.big { width: 52px; height: 52px; font-size: 1.5rem; }
 .badge { font-size: .7rem; padding: .12rem .55rem; }
 .page-head select { padding: .32rem .8rem; font-size: .82rem; border-radius: 999px; }
+.event-grid, .entity-grid { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
