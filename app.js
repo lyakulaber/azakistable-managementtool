@@ -2596,7 +2596,6 @@ ${blocks}
       ${rowCards({
         key: 'member', cols, groups: [{ name: '', items: list.map(({ m }) => m) }], active: ui.rcActive, addLabel: 'Mitglied hinzufügen', addTitle: 'Mitglieder',
         empty: state.members.length ? 'Niemand passt zu diesem Filter.' : 'Noch keine Mitglieder – mit <strong>+</strong> oben rechts anlegen oder eine CSV aus deinem Newsletter-Tool importieren.',
-        totalHtml: `<span>Gesamt</span><span><small>Mitglieder</small>${state.members.length}</span><span><small>Mit Ticket</small>${withTicket}</span><span><small>Ø Alter</small>${avgAge || '–'}</span>`,
       })}
       <p class="small muted" style="margin:.8rem .25rem 0">„Ticket gekauft“ wird automatisch aus den Buchungen unter Income erkannt (Name, Instagram oder E-Mail im Feld Käufer:in).</p>`;
 
