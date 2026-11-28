@@ -1468,13 +1468,13 @@
     app.innerHTML = `
       <div class="page-head">
         <div><h1>Tasks</h1><p>Alle Aufgaben aus deinen Projects und allgemeine To-dos. Karten per Drag & Drop verschieben.</p></div>
-        <div class="actions"><button class="btn primary" data-a="new-task">+ Aufgabe</button></div>
       </div>
       <div class="toolbar">
         <select id="taskFilter" aria-label="Projekt filtern" style="background:var(--surface)">
           ${opts([['alle', 'Alle aktiven Projekte'], ['general', 'Nur allgemeine Aufgaben'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])], f)}
         </select>
         <span class="small muted">${items.filter(({ k }) => !k.done).length} offen · ${items.filter(({ k }) => k.done).length} erledigt</span>
+        <button class="btn primary" data-a="new-task" style="margin-left:auto">+ Aufgabe</button>
       </div>
       <div class="kanban">
         ${TASK_COLS.map(([key, label]) => {
