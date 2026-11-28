@@ -751,11 +751,12 @@
                 ${iconRow('pin', esc(locationName(e)))}
                 ${iconRow('people', expectedGuests(e) ? `<strong>${expectedGuests(e)}</strong> Gäste${num(e.capacity) ? ' von ' + num(e.capacity) : ''}` : '')}
               </ul>
-              <div class="pillbar">
-                <span class="ic plain">${icon('check')}</span>
-                <span class="grow small">${total ? `${done} von ${total} Aufgaben` : 'Keine Aufgaben'}</span>
-                <span class="pill-btn">Öffnen</span>
+              <div class="card-tasks">
+                <span class="ic">${icon('check')}</span>
+                <div class="grow"><div class="small">${total ? `${done} von ${total} Aufgaben erledigt` : 'Keine Aufgaben'}</div>
+                  ${total ? `<div class="progress"><div style="width:${(done / total) * 100}%"></div></div>` : ''}</div>
               </div>
+              <div class="card-foot"><span class="pill-btn">Öffnen</span></div>
             </div>
           </a>`;
         }).join('')}
