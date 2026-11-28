@@ -911,3 +911,27 @@ select:focus, select:focus-visible { border-color: transparent; outline: none; b
 .thumb.filler { opacity: .55; filter: grayscale(.2); transition: opacity .15s; }
 .thumb.filler:hover { opacity: 1; filter: none; }
 .plan-tile { background-position: center 55%; }
+
+/* ---------- Hero: Datum, schwarze Icon-Buttons, KPIs ---------- */
+.bento .hero { justify-content: flex-start; gap: .7rem; padding-top: 1.4rem; }
+.hero-date { font-size: .9rem; color: var(--muted); }
+.hero-links { display: flex; gap: 6px; }
+.hero-links .round { width: 40px; height: 40px; }
+.hero-links .round svg { width: 17px; height: 17px; }
+.bento .hero .display { margin-top: .2rem; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: auto; }
+.kpi {
+  background: var(--surface-2); border-radius: 18px; padding: .75rem .9rem; text-decoration: none; color: var(--text);
+  display: flex; flex-direction: column; justify-content: space-between; gap: .6rem; min-height: 86px;
+}
+.kpi:hover { background: #ECEBE7; }
+.kpi span { font-size: .78rem; color: var(--muted); }
+.kpi b { font-size: 1.7rem; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
+.kpi small { font-size: .9rem; color: var(--muted); font-weight: 400; }
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1101px) and (min-height: 600px) {
+  body[data-page="dashboard"] .bento { grid-template-rows: minmax(0, 1.3fr) minmax(0, .9fr) minmax(0, .8fr); }
+  .bento .hero .display { font-size: clamp(2.6rem, 4.6vw, 4.2rem); }
+  .kpi { min-height: 74px; padding: .65rem .85rem; }
+  .kpi b { font-size: 1.5rem; }
+}
