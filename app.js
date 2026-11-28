@@ -150,7 +150,19 @@
         if (Array.isArray(old) && old.length) s.events = old.map(migrateV1);
       } catch {}
     }
-    return seedBielefeld(normalizeState(s));
+    return seedFlower(seedBielefeld(normalizeState(s)));
+  }
+
+  // Einmalig: erstes Event heißt „Flower & Connect Event“
+  function seedFlower(st) {
+    if (st.seeds.flower1) return st;
+    if (!st.events.some((e) => /flower\s*&\s*connect/i.test(e.title))) {
+      const ex = st.events.find((e) => e.title === 'Community Event Vibe');
+      if (ex) { ex.title = 'Flower & Connect Event'; ex.description = ex.description.replace('Beispiel-Event – kannst du jederzeit löschen oder umbenennen.', ''); }
+      else st.events.push(normalizeEvent({ title: 'Flower & Connect Event', type: 'Community Event', status: 'In Planung' }));
+    }
+    st.seeds.flower1 = true;
+    return st;
   }
 
   // Einmalig: recherchierte Locations in Bielefeld (Daten bitte vor Ort prüfen)
@@ -203,6 +215,7 @@
       ideas: Array.isArray(e.ideas) ? e.ideas : [], mood: Array.isArray(e.mood) ? e.mood : [],
       tasks: Array.isArray(e.tasks) ? e.tasks : [], costs: Array.isArray(e.costs) ? e.costs : [],
       guests: Array.isArray(e.guests) ? e.guests : [],
+      graphics: Array.isArray(e.graphics) ? e.graphics : [],
       createdAt: e.createdAt || new Date().toISOString(),
     };
   }
@@ -228,9 +241,9 @@
     return {
       version: 2,
       events: [normalizeEvent({
-        title: 'Community Event Vibe', date: inTwoWeeks, start: '18:00', end: '22:00', status: 'In Planung',
+        title: 'Flower & Connect Event', date: inTwoWeeks, start: '18:00', end: '22:00', status: 'In Planung',
         type: 'Community Event', locationId: locId, participants: 30, capacity: 40, price: 25, budget: 600,
-        description: 'Beispiel-Event – kannst du jederzeit löschen oder umbenennen.',
+        description: '',
         ideas: [{ id: uid(), text: 'Lange Tafel mit Leinen & Kerzen' }, { id: uid(), text: 'Matcha-Bar als Welcome Drink' }],
         notes: '',
         tasks: [
@@ -304,7 +317,7 @@
     $$('#sidebar a[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === current || (current === 'event' && a.dataset.route === 'projects')));
     document.body.classList.remove('menu-open');
     if (current === 'event' && id) {
-      if (id !== ui.lastEvent) { ui.eventTab = 'overview'; ui.lastEvent = id; }
+      if (id !== ui.lastEvent) { ui.eventTab = 'overview'; ui.lastEvent = id; ui.eventMode = ui.nextMode || 'read'; ui.nextMode = null; }
       return renderEvent(id);
     }
     ui.lastEvent = null;
@@ -466,7 +479,7 @@
                 <span class="pill">Danach</span>
                 <span class="mini-foot"><span><strong>${esc(after.title)}</strong><br>${fmtShort(after.date)}${after.start ? ' · ' + esc(after.start) : ''}</span><span class="round sm">↗</span></span>
               </a>`
-              : `<button class="mini" data-a="new-event" style="background-image:url('assets/brand/vibe-05.jpg')">
+              : `<button class="mini" data-a="new-event" style="background-image:url('assets/brand/vibe-04.jpg')">
                 <span class="pill">Idee?</span>
                 <span class="mini-foot"><span><strong>Nächstes Event planen</strong></span><span class="round sm">+</span></span>
               </button>`}
@@ -605,6 +618,7 @@
       onSave: (d) => {
         const e = normalizeEvent({ ...d, status: 'Idee' });
         state.events.push(e); save();
+        ui.nextMode = 'edit';
         location.hash = '#/event/' + e.id;
       },
     });
@@ -613,15 +627,116 @@
   // ====================================================================
   // Event bearbeiten
   // ====================================================================
+  const modeToggle = () => `<div class="segmented" role="group" aria-label="Modus">
+    <button data-a="event-mode" data-m="read" class="${ui.eventMode !== 'edit' ? 'active' : ''}">Ansehen</button>
+    <button data-a="event-mode" data-m="edit" class="${ui.eventMode === 'edit' ? 'active' : ''}">Bearbeiten</button></div>`;
+
+  // Lesemodus: aufgeräumte Übersicht eines Events, ohne Eingabefelder
+  function renderEventRead(e) {
+    const t = today();
+    const cover = coverFor(e);
+    const loc = locById(e.locationId);
+    const exp = expectedGuests(e), cap = num(e.capacity);
+    const planned = plannedCosts(e), actual = actualCosts(e), rev = exp * num(e.price);
+    const days = e.date ? daysUntil(e.date) : null;
+    const when = days === null ? 'Datum offen' : days === 0 ? 'Heute' : days < 0 ? 'Vorbei' : days === 1 ? 'Morgen' : `in ${days} Tagen`;
+    const tasks = [...e.tasks].sort((a, b) => (a.done - b.done) || (a.due || '9999').localeCompare(b.due || '9999'));
+    const doneN = e.tasks.filter((k) => k.done).length;
+    const sum = (r) => e.guests.filter((g) => g.rsvp === r).reduce((s, g) => s + (num(g.count) || 1), 0);
+    const empty = (txt) => `<p class="muted small" style="margin:0">${txt}</p>`;
+    app.innerHTML = `
+      <a class="back" href="#/projects">← Projects</a>
+      <div class="page-head">
+        <div><h1>${esc(e.title)}</h1></div>
+        <div class="actions">${modeToggle()}
+          <button class="btn" data-a="dup-event" data-id="${e.id}">Duplizieren</button>
+        </div>
+      </div>
+      <div class="read">
+        <section class="tile photo read-hero" style="background-image:url('${esc(safeUrl(cover))}')">
+          <div class="photo-top"><span class="glass">${esc(e.status)}.</span><span class="glass">${esc(when)}</span></div>
+          <div class="photo-bottom"><div class="photo-info">
+            <div class="small">${esc(e.type)}</div>
+            <div class="photo-title">${esc(e.title)}</div>
+            <div class="small">${[e.date ? fmtLong(e.date) : '', e.start ? e.start + (e.end ? '–' + e.end : '') + ' Uhr' : '', locationName(e)].filter(Boolean).map(esc).join(' · ')}</div>
+          </div></div>
+        </section>
+
+        <section class="tile">
+          <h2 class="tile-title">Eckdaten.</h2>
+          <ul class="icon-list">
+            ${iconRow('cal', e.date ? fmtLong(e.date) + (e.start ? ', ' + esc(e.start) + (e.end ? '–' + esc(e.end) : '') + ' Uhr' : '') : 'Datum offen')}
+            ${iconRow('pin', esc(locationName(e)) || '<span class="muted">Ort noch offen</span>')}
+            ${iconRow('people', exp ? `<strong>${exp}</strong> Gäste geplant${cap ? ' · max. ' + cap : ''}` : '<span class="muted">Gästezahl offen</span>')}
+            ${iconRow('euro', num(e.price) ? `${eur(num(e.price))} pro Person` : '<span class="muted">Preis offen</span>')}
+            ${iconRow('tag', esc(e.type))}
+          </ul>
+          ${loc ? `<div class="pillbar"><span class="ic plain">${icon('pin')}</span><span class="grow small">${esc(loc.name)}${loc.capacity ? ' · bis ' + esc(loc.capacity) + ' Pers.' : ''}</span><button class="pill-btn" data-a="edit-location" data-id="${loc.id}" style="border:0;cursor:pointer;font:inherit;font-size:.78rem">Location</button></div>` : ''}
+        </section>
+
+        <section class="tile">
+          <h2 class="tile-title">Idee.</h2>
+          ${e.description ? `<p class="read-text">${esc(e.description)}</p>` : empty('Noch keine Beschreibung.')}
+          ${e.ideas.length ? `<ul class="read-ideas">${e.ideas.map((i) => `<li>${esc(i.text)}</li>`).join('')}</ul>` : ''}
+          ${e.notes ? `<div class="read-notes">${esc(e.notes)}</div>` : ''}
+        </section>
+
+        <section class="tile read-wide">
+          <div class="tile-head"><h2 class="tile-title">Moodboard.</h2><span class="pill">${e.mood.length} Bilder</span></div>
+          ${e.mood.length ? `<div class="read-mood">${e.mood.map((m) => `<figure><img src="${esc(safeUrl(m.src))}" alt="${esc(m.caption)}" data-a="zoom" loading="lazy">${m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
+            : empty('Noch keine Bilder – im Bearbeiten-Modus unter „Ideen & Moodboard“ hinzufügen.')}
+        </section>
+
+        <section class="tile">
+          <h2 class="tile-title">Budget.</h2>
+          <div class="read-kv">
+            <div><div class="small muted">Budget</div><div class="big-text">${num(e.budget) ? eur(num(e.budget)) : '–'}</div></div>
+            <div><div class="small muted">Geplant</div><div class="big-text ${num(e.budget) && planned > num(e.budget) ? 'neg' : ''}">${eur(planned)}</div></div>
+            <div><div class="small muted">Einnahmen</div><div class="big-text">${eur(rev)}</div></div>
+            <div><div class="small muted">Ergebnis</div><div class="big-text ${rev - Math.max(planned, actual) < 0 ? 'neg' : ''}">${eur(rev - Math.max(planned, actual))}</div></div>
+          </div>
+          ${costSections(e).map(({ name, items }) => `<div class="read-sec">
+            <div class="read-sec-head"><span>${esc(name)}</span><span>${eur(items.reduce((s, c) => s + (num(c.actual) || num(c.planned)), 0))}</span></div>
+            <ul class="list compact">${items.map((c) => `<li><span class="grow">${esc(c.label)}${partnerById(c.partnerId) ? `<span class="small muted"> · ${esc(partnerById(c.partnerId).name)}</span>` : ''}</span><span class="small">${eur(num(c.actual) || num(c.planned))}</span></li>`).join('')}</ul>
+          </div>`).join('')}
+        </section>
+
+        <section class="tile read-wide">
+          <div class="tile-head"><h2 class="tile-title">Graphic Elements.</h2><span class="pill">${e.graphics.length} Dateien</span></div>
+          ${e.graphics.length ? `<div class="g-grid">${e.graphics.map((g) => `<div class="g-card read-g">${graphicThumb(g)}<div class="g-body">
+              <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:center"><strong class="ellipsis">${esc(g.name)}</strong>${badge(g.status, GRAPHIC_STATUS_CLS[g.status])}</div>
+              <div class="small muted ellipsis">${[g.kind, g.format, num(g.qty) ? num(g.qty) + ' Stück' : ''].filter(Boolean).map(esc).join(' · ')}</div>
+              ${g.file ? `<button class="btn sm" data-a="open-graphic" data-id="${g.id}">Öffnen</button>` : ''}</div></div>`).join('')}</div>`
+            : empty('Noch keine Flyer oder Druckdateien – im Bearbeiten-Modus unter „Graphic Elements“ hochladen.')}
+        </section>
+
+        <section class="tile">
+          <div class="tile-head"><h2 class="tile-title">Aufgaben.</h2><span class="pill">${doneN} / ${e.tasks.length}</span></div>
+          ${e.tasks.length ? `<div class="progress" style="flex:none"><div style="width:${(doneN / e.tasks.length) * 100}%"></div></div>
+            <ul class="list compact">${tasks.map((k) => `<li class="${k.done ? 'read-done' : ''}"><span class="ic plain">${icon('check')}</span><span class="grow">${esc(k.text)}</span>${k.due ? `<span class="small ${!k.done && k.due < t ? 'overdue' : 'muted'}">${fmtShort(k.due)}</span>` : ''}</li>`).join('')}</ul>`
+            : empty('Noch keine Aufgaben.')}
+        </section>
+
+        <section class="tile">
+          <div class="tile-head"><h2 class="tile-title">Gäste.</h2><span class="pill">${sum('zugesagt')} zugesagt</span></div>
+          ${e.guests.length ? `<div class="chips">${badge(sum('zugesagt') + ' zugesagt', 'sage')}${badge(sum('offen') + ' offen', 'sand')}${badge(sum('abgesagt') + ' abgesagt')}</div>
+            <ul class="list compact">${e.guests.map((g) => `<li><span class="grow">${esc(g.name)}${num(g.count) > 1 ? ` <span class="muted small">+${num(g.count) - 1}</span>` : ''}${g.diet ? `<div class="small muted">${esc(g.diet)}</div>` : ''}</span>${badge(g.rsvp, RSVP_CLS[g.rsvp])}</li>`).join('')}</ul>`
+            : empty('Noch keine Gäste eingetragen.')}
+        </section>
+      </div>`;
+  }
+
   function renderEvent(id) {
     const e = eventById(id);
     if (!e) { app.innerHTML = `<div class="card empty">Event nicht gefunden.<br><br><a class="btn" href="#/projects">Zu den Projects</a></div>`; return; }
+    if (ui.eventMode !== 'edit') return renderEventRead(e);
     const tabs = [
       ['overview', 'Überblick'],
       ['ideas', `Ideen & Moodboard${e.mood.length ? ' · ' + e.mood.length : ''}`],
       ['budget', 'Budget'],
       ['tasks', `Aufgaben${openTasks(e) ? ' · ' + openTasks(e) : ''}`],
       ['guests', `Gäste${e.guests.length ? ' · ' + guestsYes(e) : ''}`],
+      ['graphics', `Graphic Elements${e.graphics.length ? ' · ' + e.graphics.length : ''}`],
     ];
     app.innerHTML = `
       <a class="back" href="#/projects">← Projects</a>
@@ -631,6 +746,7 @@
           <p>${e.date ? fmtLong(e.date) : 'Datum offen'}${locationName(e) ? ' · ' + esc(locationName(e)) : ''}</p>
         </div>
         <div class="actions">
+          ${modeToggle()}
           <select id="evStatus" style="width:auto" aria-label="Status">${opts(EVENT_STATUS, e.status)}</select>
           <button class="btn" data-a="dup-event" data-id="${e.id}">Duplizieren</button>
           <button class="btn danger" data-a="del-event" data-id="${e.id}">Löschen</button>
@@ -642,7 +758,7 @@
     $('#evTitle').addEventListener('input', (ev) => { e.title = ev.target.value; save(); });
     $('#evStatus').addEventListener('change', (ev) => { e.status = ev.target.value; save(); toast('Status: ' + e.status); });
     const body = $('#tab');
-    ({ overview: tabOverview, ideas: tabIdeas, budget: tabBudget, tasks: tabTasks, guests: tabGuests }[ui.eventTab] || tabOverview)(e, body);
+    ({ overview: tabOverview, ideas: tabIdeas, budget: tabBudget, tasks: tabTasks, guests: tabGuests, graphics: tabGraphics }[ui.eventTab] || tabOverview)(e, body);
   }
 
   function tabOverview(e, body) {
@@ -782,6 +898,13 @@
     }));
   }
 
+  // Budget-Sections: feste Liste + eigene Sections, die schon verwendet werden
+  const COST_SECTIONS = ['Event', 'Location', 'Catering', 'Getränke', 'Goodie Bag', 'Deko & Blumen', 'Marketing & Druck', 'Personal', 'Sonstiges'];
+  const sectionOpts = (e) => [...new Set([...COST_SECTIONS, ...e.costs.map((c) => c.section).filter(Boolean)])];
+  const costSections = (e) => sectionOpts(e)
+    .map((name) => ({ name, items: e.costs.filter((c) => (c.section || 'Event') === name) }))
+    .filter((s) => s.items.length);
+
   function tabBudget(e, body) {
     const planned = plannedCosts(e), actual = actualCosts(e), budget = num(e.budget);
     const exp = expectedGuests(e), rev = exp * num(e.price);
@@ -796,20 +919,24 @@
       </div>
       ${budget ? `<div class="progress ${planned > budget ? 'over' : ''}" style="margin-bottom:1rem"><div style="width:${Math.min(100, (planned / budget) * 100)}%"></div></div>` : ''}
       <section class="card">
-        ${e.costs.length ? `<div class="table-wrap"><table>
-          <thead><tr><th>Posten</th><th>Partner</th><th class="num">Geplant €</th><th class="num">Tatsächlich €</th><th>Bezahlt</th><th></th></tr></thead>
-          <tbody>${e.costs.map((c) => `<tr data-cid="${c.id}">
+        ${e.costs.length ? `<div class="table-wrap"><table class="budget-table">
+          <thead><tr><th>Posten</th><th>Section</th><th>Partner</th><th class="num">Geplant €</th><th class="num">Tatsächlich €</th><th>Bezahlt</th><th></th></tr></thead>
+          ${costSections(e).map(({ name, items }) => `<tbody>
+            <tr class="sec-row"><td colspan="3">${esc(name)}</td><td class="num">${eur(items.reduce((s, c) => s + num(c.planned), 0))}</td><td class="num">${eur(items.reduce((s, c) => s + num(c.actual), 0))}</td><td colspan="2"></td></tr>
+            ${items.map((c) => `<tr data-cid="${c.id}">
             <td style="min-width:160px"><input data-f="label" value="${esc(c.label)}" aria-label="Posten"></td>
+            <td style="min-width:140px"><select data-f="section" aria-label="Section">${opts(sectionOpts(e), c.section)}</select></td>
             <td style="min-width:150px"><select data-f="partnerId" aria-label="Partner">${opts(partnerOpts, c.partnerId)}</select></td>
             <td style="width:130px"><input data-f="planned" type="number" step="0.01" value="${esc(c.planned)}" style="text-align:right" aria-label="Geplant"></td>
             <td style="width:130px"><input data-f="actual" type="number" step="0.01" value="${esc(c.actual)}" style="text-align:right" aria-label="Tatsächlich"></td>
             <td style="width:70px;text-align:center"><input type="checkbox" data-f="paid" ${c.paid ? 'checked' : ''} aria-label="Bezahlt"></td>
             <td style="width:40px"><button class="x" data-a="del-cost" data-id="${c.id}" title="Entfernen">✕</button></td>
-          </tr>`).join('')}</tbody>
-          <tfoot><tr><td colspan="2">Summe</td><td class="num">${eur(planned)}</td><td class="num">${eur(actual)}</td><td colspan="2"></td></tr></tfoot>
+          </tr>`).join('')}</tbody>`).join('')}
+          <tfoot><tr><td colspan="3">Summe</td><td class="num">${eur(planned)}</td><td class="num">${eur(actual)}</td><td colspan="2"></td></tr></tfoot>
         </table></div>` : '<div class="empty">Noch keine Kosten geplant.</div>'}
         <form class="add-row" id="costForm">
           <input name="label" placeholder="Posten, z. B. Blumen" required>
+          <select name="section" aria-label="Section">${opts(sectionOpts(e), ui.lastSection || 'Event')}</select>
           <select name="partnerId" aria-label="Partner">${opts(partnerOpts, '')}</select>
           <input name="planned" type="number" step="0.01" class="narrow" placeholder="Geplant €" aria-label="Geplant">
           <button class="btn primary">+ Posten</button>
@@ -825,9 +952,58 @@
     $('#costForm').addEventListener('submit', (ev) => {
       ev.preventDefault();
       const f = ev.target;
-      e.costs.push({ id: uid(), label: f.label.value.trim(), partnerId: f.partnerId.value, planned: f.planned.value, actual: '', paid: false });
+      ui.lastSection = f.section.value;
+      e.costs.push({ id: uid(), label: f.label.value.trim(), section: f.section.value, partnerId: f.partnerId.value, planned: f.planned.value, actual: '', paid: false });
       save(); renderEvent(e.id); $('#costForm input').focus();
     });
+  }
+
+  // Graphic Elements: Flyer, Poster, Menükarten … zum Drucken
+  const GRAPHIC_KINDS = ['Flyer', 'Poster', 'Menükarte', 'Einladung', 'Tischkarte', 'Sticker / Label', 'Goodie-Bag-Karte', 'Social Media', 'Sonstiges'];
+  const GRAPHIC_STATUS = ['Entwurf', 'Final', 'Im Druck', 'Gedruckt'];
+  const GRAPHIC_STATUS_CLS = { 'Entwurf': 'sand', 'Final': 'rose', 'Im Druck': 'sky', 'Gedruckt': 'sage' };
+  const graphicThumb = (g) => g.file && /^data:image\//.test(g.file)
+    ? `<div class="g-thumb" style="background-image:url('${esc(g.file)}')"></div>`
+    : `<div class="g-thumb doc"><span>${esc((g.fileName || '').split('.').pop().toUpperCase() || 'DATEI')}</span></div>`;
+
+  function editGraphic(e, id) {
+    const g = id ? e.graphics.find((x) => x.id === id) : null;
+    openForm({
+      title: g ? 'Grafik bearbeiten' : 'Grafik hochladen', drawer: true,
+      fields: [
+        { name: 'file', label: 'Datei (PDF oder Bild, max. 8 MB)', type: 'file', full: true },
+        { name: 'name', label: 'Name', required: true, full: true, placeholder: 'z. B. Flyer Vorderseite' },
+        { name: 'kind', label: 'Art', type: 'select', options: GRAPHIC_KINDS },
+        { name: 'status', label: 'Status', type: 'select', options: GRAPHIC_STATUS },
+        { name: 'format', label: 'Format', placeholder: 'z. B. A5, 10×15 cm' },
+        { name: 'qty', label: 'Auflage (Stück)', type: 'number', min: 0 },
+        { name: 'printer', label: 'Druckerei', full: true, placeholder: 'z. B. Copyshop, Online-Druckerei' },
+        { name: 'notes', label: 'Notizen', type: 'textarea', rows: 3, full: true, placeholder: 'Papier, Veredelung, Deadline …' },
+      ],
+      values: g || { kind: 'Flyer', status: 'Entwurf', format: 'A5' },
+      onSave: (d) => {
+        if (!d.name.trim() && d.fileName) d.name = d.fileName.replace(/\.[^.]+$/, '');
+        if (g) Object.assign(g, d); else e.graphics.push({ id: uid(), ...d });
+        save(); route(); toast('Grafik gespeichert');
+      },
+      onDelete: g ? () => { e.graphics = e.graphics.filter((x) => x.id !== g.id); save(); route(); toast('Grafik gelöscht'); } : null,
+    });
+  }
+
+  function tabGraphics(e, body) {
+    body.innerHTML = `
+      <div class="toolbar"><button class="btn primary" data-a="new-graphic">+ Datei hochladen</button>
+        <span class="small muted">${e.graphics.length} Dateien · ${e.graphics.filter((g) => g.status === 'Gedruckt').length} gedruckt</span></div>
+      ${e.graphics.length ? `<div class="g-grid">${e.graphics.map((g) => `
+        <div class="card g-card" data-a="edit-graphic" data-id="${g.id}" tabindex="0">
+          ${graphicThumb(g)}
+          <div class="g-body">
+            <div class="top" style="display:flex;justify-content:space-between;gap:.5rem;align-items:center"><strong class="ellipsis">${esc(g.name)}</strong>${badge(g.status, GRAPHIC_STATUS_CLS[g.status])}</div>
+            <div class="small muted ellipsis">${[g.kind, g.format, num(g.qty) ? num(g.qty) + ' Stück' : ''].filter(Boolean).map(esc).join(' · ')}</div>
+            ${g.file ? `<div class="pillbar"><span class="grow small ellipsis">${esc(g.fileName || 'Datei')}</span><button class="pill-btn" data-a="open-graphic" data-id="${g.id}" style="border:0;cursor:pointer;font:inherit;font-size:.78rem">Öffnen</button></div>` : '<div class="small muted">Noch keine Datei</div>'}
+          </div>
+        </div>`).join('')}</div>`
+        : '<section class="tile"><div class="empty">Noch keine Grafiken. Lade hier Flyer, Poster oder Menükarten hoch, die du drucken willst.</div></section>'}`;
   }
 
   function tabTasks(e, body) {
@@ -1640,7 +1816,10 @@
     'del-guest': (d) => { const e = currentEvent(); e.guests = e.guests.filter((x) => x.id !== d.id); save(); route(); },
     'cost-template': (d) => {
       const e = eventById(d.id);
-      ['Location', 'Catering / Essen', 'Getränke', 'Blumen & Deko', 'Geschirr & Verleih', 'Fotografie', 'Druck & Goodies'].forEach((label) => e.costs.push({ id: uid(), label, partnerId: '', planned: '', actual: '', paid: false }));
+      [['Raummiete', 'Location'], ['Essen', 'Catering'], ['Service', 'Catering'], ['Wein & Softdrinks', 'Getränke'], ['Kaffee & Matcha', 'Getränke'],
+        ['Tüten & Verpackung', 'Goodie Bag'], ['Inhalte / Produkte', 'Goodie Bag'], ['Blumen', 'Deko & Blumen'], ['Kerzen & Tischdeko', 'Deko & Blumen'],
+        ['Flyer & Menükarten', 'Marketing & Druck'], ['Fotografie', 'Event'], ['Musik / DJ', 'Event']]
+        .forEach(([label, section]) => e.costs.push({ id: uid(), label, section, partnerId: '', planned: '', actual: '', paid: false }));
       save(); route();
     },
     'task-template': (d) => {
@@ -1655,6 +1834,10 @@
     'new-partner': () => editPartner(null),
     'edit-partner': (d) => editPartner(d.id),
     'stamm-tab': (d) => { ui.stammTab = d.tab; ui.stammSearch = ''; if (location.hash !== '#/relations') location.hash = '#/relations'; else renderStammdaten(); },
+    'event-mode': (d) => { ui.eventMode = d.m; route(); },
+    'new-graphic': () => editGraphic(currentEvent(), null),
+    'edit-graphic': (d) => editGraphic(currentEvent(), d.id),
+    'open-graphic': (d) => { const g = currentEvent()?.graphics.find((x) => x.id === d.id); if (g?.file) openDataUrl(g.file); },
     'stamm-view': (d) => { ui.stammView = d.v; try { localStorage.setItem('azakistable.stammView', d.v); } catch {} renderStammdaten(); },
     'partner-cat': (d) => { ui.partnerCat = d.c; renderStammdaten(); },
     'add-color': () => { state.brand.colors.push({ id: uid(), name: 'Neue Farbe', hex: '#CCCCCC', usage: '' }); save(); renderCI(); },
