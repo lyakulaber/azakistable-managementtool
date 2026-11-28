@@ -465,7 +465,12 @@ if (st.seeds.venue1) return st;
     document.body.dataset.page = current;
     (views[current] || renderDashboard)();
   }
-  window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => {
+    // Seitenwechsel: offenes Seitenpanel/Formular schließen
+    if (modal.open) modal.close();
+    document.body.classList.remove('drawer-open');
+    route(); window.scrollTo(0, 0);
+  });
   $('#menuBtn').addEventListener('click', () => document.body.classList.add('menu-open'));
   // Menü ein-/ausklappen (Desktop), Zustand merken
   try { if (localStorage.getItem('azakistable.collapsed') === '1') document.body.classList.add('collapsed'); } catch {}
@@ -924,6 +929,7 @@ if (st.seeds.venue1) return st;
             <div><div class="small muted">Einnahmen</div><div class="big-text">${eur(rev)}</div></div>
             <div><div class="small muted">Ergebnis</div><div class="big-text ${rev - Math.max(planned, actual) < 0 ? 'neg' : ''}">${eur(rev - Math.max(planned, actual))}</div></div>
           </div>
+          ${costSections(e).length ? `<div class="read-thead"><span>Position</span><span>Betrag</span></div>` : ''}
           ${costSections(e).map(({ name, items }) => `<div class="read-sec">
             <div class="read-sec-head"><span>${esc(name)}</span><span>${eur(items.reduce((s, c) => s + (num(c.actual) || num(c.planned)), 0))}</span></div>
             <ul class="list compact">${items.map((c) => `<li><span class="grow">${esc(c.label)}${partnerById(c.partnerId) ? `<span class="small muted"> · ${esc(partnerById(c.partnerId).name)}</span>` : ''}</span><span class="small">${eur(num(c.actual) || num(c.planned))}</span></li>`).join('')}</ul>
@@ -942,6 +948,7 @@ if (st.seeds.venue1) return st;
         <section class="tile">
           <div class="tile-head"><h2 class="tile-title">Aufgaben</h2><span class="pill">${doneN} / ${e.tasks.length}</span></div>
           ${e.tasks.length ? `<div class="progress" style="flex:none"><div style="width:${(doneN / e.tasks.length) * 100}%"></div></div>
+            <div class="read-thead"><span>Aufgabe</span><span>Fällig</span></div>
             <ul class="list compact">${tasks.map((k) => `<li class="${k.done ? 'read-done' : ''}"><span class="ic plain">${icon('check')}</span><span class="grow">${esc(k.text)}</span>${k.due ? `<span class="small ${!k.done && k.due < t ? 'overdue' : 'muted'}">${fmtShort(k.due)}</span>` : ''}</li>`).join('')}</ul>`
             : empty('Noch keine Aufgaben.')}
         </section>
@@ -949,6 +956,7 @@ if (st.seeds.venue1) return st;
         <section class="tile">
           <div class="tile-head"><h2 class="tile-title">Gäste</h2><span class="pill">${sum('zugesagt')} zugesagt</span></div>
           ${e.guests.length ? `<div class="chips">${badge(sum('zugesagt') + ' zugesagt', 'sage')}${badge(sum('offen') + ' offen', 'sand')}${badge(sum('abgesagt') + ' abgesagt')}</div>
+            <div class="read-thead"><span>Name</span><span>Status</span></div>
             <ul class="list compact">${e.guests.map((g) => `<li><span class="grow">${esc(g.name)}${num(g.count) > 1 ? ` <span class="muted small">+${num(g.count) - 1}</span>` : ''}${g.diet ? `<div class="small muted">${esc(g.diet)}</div>` : ''}</span>${badge(g.rsvp, RSVP_CLS[g.rsvp])}</li>`).join('')}</ul>`
             : empty('Noch keine Gäste eingetragen.')}
         </section>
@@ -1618,7 +1626,7 @@ if (st.seeds.venue1) return st;
   }
 
   // ====================================================================
-  // CI & Brand
+  // Identity (CI & Brand)
   // ====================================================================
   function renderCI() {
     // Brand Manual – nur zum Ansehen, Inhalte aus der Figma-Datei „AZAKÏ'S TABLE“
@@ -1636,7 +1644,7 @@ if (st.seeds.venue1) return st;
       ['Sidebar', '#141414', 'Navigation'],
     ];
     app.innerHTML = `
-      <div class="page-head"><div><h1>CI & Brand</h1></div>
+      <div class="page-head"><div><h1>Identity</h1></div>
         <div class="actions"><a class="btn" href="assets/logo.png" download="azakis-table-logo.png">Logo herunterladen</a></div>
       </div>
       <div class="brand">
