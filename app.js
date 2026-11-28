@@ -509,7 +509,7 @@
           </button>`}
 
         <section class="tile tasks">
-          <div class="tile-head"><h2 class="tile-title">Aufgaben.</h2><a class="pill" href="#/tasks">${tasks.length} offen</a></div>
+          <div class="tile-head"><h2 class="tile-title">Aufgaben</h2><a class="pill" href="#/tasks">${tasks.length} offen</a></div>
           ${tasks.length ? `<ul class="list compact">${tasks.slice(0, 5).map(({ e, k }) => `
             <li><input type="checkbox" data-a="done-task" data-e="${e ? e.id : ''}" data-t="${k.id}" aria-label="Erledigt">
               <div class="grow"><div class="ellipsis">${esc(k.text)}</div>
@@ -543,7 +543,7 @@
         </section>
 
         <section class="tile budget">
-          <div class="tile-head"><h2 class="tile-title">Finanzen.</h2><a class="pill" href="#/income">Income</a></div>
+          <div class="tile-head"><h2 class="tile-title">Finanzen</h2><a class="pill" href="#/income">Income</a></div>
           <div><div class="small muted">Einnahmen gesamt</div><div class="big-text">${eur(incomeSum(state.income))}</div></div>
           <div><div class="small muted">Offene Rechnungen</div><div class="big-text ${state.invoices.some(invoiceOverdue) ? 'neg' : ''}" style="font-size:1.5rem">${eur(state.invoices.filter((i) => i.status !== 'Bezahlt' && i.type !== 'out').reduce((x, i) => x + num(i.amount), 0))}</div></div>
           <div style="margin-top:auto"><div class="small muted" style="margin-bottom:.35rem">Budget verplant: ${eur(planned)} von ${eur(budget)}</div>
@@ -667,7 +667,7 @@
         </section>
 
         <section class="tile">
-          <h2 class="tile-title">Eckdaten.</h2>
+          <h2 class="tile-title">Eckdaten</h2>
           <ul class="icon-list">
             ${iconRow('cal', e.date ? fmtLong(e.date) + (e.start ? ', ' + esc(e.start) + (e.end ? '–' + esc(e.end) : '') + ' Uhr' : '') : 'Datum offen')}
             ${iconRow('pin', esc(locationName(e)) || '<span class="muted">Ort noch offen</span>')}
@@ -679,20 +679,20 @@
         </section>
 
         <section class="tile">
-          <h2 class="tile-title">Idee.</h2>
+          <h2 class="tile-title">Idee</h2>
           ${e.description ? `<p class="read-text">${esc(e.description)}</p>` : empty('Noch keine Beschreibung.')}
           ${e.ideas.length ? `<ul class="read-ideas">${e.ideas.map((i) => `<li>${esc(i.text)}</li>`).join('')}</ul>` : ''}
           ${e.notes ? `<div class="read-notes">${esc(e.notes)}</div>` : ''}
         </section>
 
         <section class="tile read-wide">
-          <div class="tile-head"><h2 class="tile-title">Moodboard.</h2><span class="pill">${e.mood.length} Bilder</span></div>
+          <div class="tile-head"><h2 class="tile-title">Moodboard</h2><span class="pill">${e.mood.length} Bilder</span></div>
           ${e.mood.length ? `<div class="read-mood">${e.mood.map((m) => `<figure><img src="${esc(safeUrl(m.src))}" alt="${esc(m.caption)}" data-a="zoom" loading="lazy">${m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : ''}</figure>`).join('')}</div>`
             : empty('Noch keine Bilder – im Bearbeiten-Modus unter „Ideen & Moodboard“ hinzufügen.')}
         </section>
 
         <section class="tile">
-          <h2 class="tile-title">Budget.</h2>
+          <h2 class="tile-title">Budget</h2>
           <div class="read-kv">
             <div><div class="small muted">Budget</div><div class="big-text">${num(e.budget) ? eur(num(e.budget)) : '–'}</div></div>
             <div><div class="small muted">Geplant</div><div class="big-text ${num(e.budget) && planned > num(e.budget) ? 'neg' : ''}">${eur(planned)}</div></div>
@@ -706,7 +706,7 @@
         </section>
 
         <section class="tile read-wide">
-          <div class="tile-head"><h2 class="tile-title">Graphic Elements.</h2><span class="pill">${e.graphics.length} Dateien</span></div>
+          <div class="tile-head"><h2 class="tile-title">Graphic Elements</h2><span class="pill">${e.graphics.length} Dateien</span></div>
           ${e.graphics.length ? `<div class="g-grid">${e.graphics.map((g) => `<div class="g-card read-g">${graphicThumb(g)}<div class="g-body">
               <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:center"><strong class="ellipsis">${esc(g.name)}</strong>${badge(g.status, GRAPHIC_STATUS_CLS[g.status])}</div>
               <div class="small muted ellipsis">${[g.kind, g.format, num(g.qty) ? num(g.qty) + ' Stück' : ''].filter(Boolean).map(esc).join(' · ')}</div>
@@ -715,14 +715,14 @@
         </section>
 
         <section class="tile">
-          <div class="tile-head"><h2 class="tile-title">Aufgaben.</h2><span class="pill">${doneN} / ${e.tasks.length}</span></div>
+          <div class="tile-head"><h2 class="tile-title">Aufgaben</h2><span class="pill">${doneN} / ${e.tasks.length}</span></div>
           ${e.tasks.length ? `<div class="progress" style="flex:none"><div style="width:${(doneN / e.tasks.length) * 100}%"></div></div>
             <ul class="list compact">${tasks.map((k) => `<li class="${k.done ? 'read-done' : ''}"><span class="ic plain">${icon('check')}</span><span class="grow">${esc(k.text)}</span>${k.due ? `<span class="small ${!k.done && k.due < t ? 'overdue' : 'muted'}">${fmtShort(k.due)}</span>` : ''}</li>`).join('')}</ul>`
             : empty('Noch keine Aufgaben.')}
         </section>
 
         <section class="tile">
-          <div class="tile-head"><h2 class="tile-title">Gäste.</h2><span class="pill">${sum('zugesagt')} zugesagt</span></div>
+          <div class="tile-head"><h2 class="tile-title">Gäste</h2><span class="pill">${sum('zugesagt')} zugesagt</span></div>
           ${e.guests.length ? `<div class="chips">${badge(sum('zugesagt') + ' zugesagt', 'sage')}${badge(sum('offen') + ' offen', 'sand')}${badge(sum('abgesagt') + ' abgesagt')}</div>
             <ul class="list compact">${e.guests.map((g) => `<li><span class="grow">${esc(g.name)}${num(g.count) > 1 ? ` <span class="muted small">+${num(g.count) - 1}</span>` : ''}${g.diet ? `<div class="small muted">${esc(g.diet)}</div>` : ''}</span>${badge(g.rsvp, RSVP_CLS[g.rsvp])}</li>`).join('')}</ul>`
             : empty('Noch keine Gäste eingetragen.')}
@@ -1470,7 +1470,7 @@
         ${TASK_COLS.map(([key, label]) => {
           const list = col(key);
           return `<section class="kcol" data-col="${key}">
-            <div class="kcol-head"><h2 class="tile-title" style="font-size:1.2rem">${label}.</h2><span class="pill">${list.length}</span></div>
+            <div class="kcol-head"><h2 class="tile-title">${label}</h2><span class="pill">${list.length}</span></div>
             <div class="kcards">${list.map((x) => card(x, key)).join('') || '<div class="kempty">Hierher ziehen</div>'}</div>
             ${key === 'todo' ? `<form class="kadd" id="quickTask"><input name="text" placeholder="+ Schnell hinzufügen …" aria-label="Neue Aufgabe"></form>` : ''}
           </section>`;
@@ -1708,7 +1708,7 @@
       <div class="grid main-side" style="gap:12px">
         <section class="tile">
           <div class="tile-head">
-            <h2 class="tile-title">Buchungen.</h2>
+            <h2 class="tile-title">Buchungen</h2>
             <select id="incomeEvent" style="width:auto;background:var(--surface-2)" aria-label="Projekt">${opts([['alle', 'Alle Projekte'], ...[...state.events].sort(byDate).map((e) => [e.id, e.title])], ev)}</select>
           </div>
           ${list.length ? `<div class="table-wrap"><table class="rows">
@@ -1724,7 +1724,7 @@
         </section>
         <div class="stack" style="gap:12px">
           <section class="tile">
-            <h2 class="tile-title">Pro Event.</h2>
+            <h2 class="tile-title">Pro Event</h2>
             ${projects.length ? `<ul class="list">${projects.map((e) => {
               const sold = ticketsSold(e), cap = num(e.capacity), inc = incomeSum(incomeFor(e));
               return `<li><a class="grow" href="#/event/${e.id}"><div class="ellipsis"><strong>${esc(e.title)}</strong></div>
@@ -1734,7 +1734,7 @@
             }).join('')}</ul>` : '<p class="muted">Noch keine Events mit Ticketpreis.</p>'}
           </section>
           <section class="tile posts">
-            <h2 class="tile-title">Website-Tickets.</h2>
+            <h2 class="tile-title">Website-Tickets</h2>
             <p class="small" style="margin:0">Exportiere die Bestellungen aus deinem Ticket-/Shop-System als CSV und lade sie über „CSV importieren“ hoch. Erkannt werden Spalten wie Datum, Name, Anzahl, Betrag, Gebühr, Event/Produkt und Bestell-Nr. Doppelte Bestellungen werden übersprungen.</p>
             <p class="small muted" style="margin:0">Automatischer Abgleich: Sag mir, welches System azakistable für Tickets nutzt (z. B. Shopify, Squarespace, Eventbrite, pretix) – dann schauen wir, was möglich ist.</p>
           </section>
