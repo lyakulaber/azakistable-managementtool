@@ -675,13 +675,10 @@ input[type=search]:focus, input[type=search]:focus-visible {
 .event-grid, .entity-grid { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
 
 /* ---------- Brand-Schriften ---------- */
-@font-face { font-family: "Waka Sans"; src: url("assets/fonts/WakaSans-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Waka Sans"; src: url("assets/fonts/WakaSans-Medium.ttf") format("truetype"); font-weight: 500 600; font-display: swap; }
-@font-face { font-family: "Waka Sans"; src: url("assets/fonts/WakaSans-Bold.ttf") format("truetype"); font-weight: 700 800; font-display: swap; }
 @font-face { font-family: "Rose Atelier"; src: url("assets/fonts/The-Rose-Atelier.otf") format("opentype"); font-display: swap; }
 @font-face { font-family: "Apple Garamond Light"; src: url("assets/fonts/AppleGaramond-Light.ttf") format("truetype"); font-display: swap; }
 :root {
-  --sans: "Waka Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --sans: "Satoshi", "Inter", system-ui, -apple-system, sans-serif;
   --hand: "Rose Atelier", var(--sans);
   --garamond: "Apple Garamond Light", "EB Garamond", Georgia, serif;
   --serif: var(--sans);
@@ -865,3 +862,16 @@ select:focus, select:focus-visible { border-color: transparent; outline: none; b
 .tile-title { font-size: 1.1rem; font-weight: 500; letter-spacing: -.01em; }
 .stat-row .tile .big-text, .read-kv .big-text { letter-spacing: -.02em; }
 .ev-cards { grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); }
+
+/* ---------- Brand Manual: alle Cards weiß, Logo-Card nur Logo ---------- */
+.brand .tile, .brand .cream, .brand .dark, .b-mood { background: var(--surface); color: var(--text); }
+.b-logo-tile { grid-column: span 2; align-items: center; justify-content: center; min-height: 300px; position: relative; }
+.b-logo-tile .b-label { position: absolute; top: 1.6rem; left: 1.6rem; }
+.b-logo-tile .b-logo { width: min(260px, 80%); margin: 0; }
+.b-about { grid-column: span 2; justify-content: center; }
+.b-about .b-lead { font-size: 1.3rem; }
+.b-slogan { grid-column: span 2; }
+.b-slogan .b-label { color: #8E8A83; }
+
+/* Brand Manual: Überschriften normal geschrieben */
+.b-label, .dark .b-label, .b-slogan .b-label { text-transform: none; letter-spacing: -.01em; font-size: 1.1rem; font-weight: 500; color: var(--text); }
