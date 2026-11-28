@@ -994,3 +994,12 @@ body:not(.collapsed) .side-top .side-toggle { position: absolute; top: 0; right:
   .side-top .logo img { width: 168px; }
   .side-top .side-toggle { position: absolute; top: 0; right: 0; }
 }
+
+/* ---------- Project-Cards: etwas kleiner, Bild kleiner, gleichmäßige Abstände ---------- */
+.event-grid { grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; }
+.event-card .cover { margin: 8px 8px 0; border-radius: 16px; aspect-ratio: 16 / 8.5; }
+.event-card .body { padding: .9rem 1.05rem 1.05rem; gap: .45rem; }
+.event-card .card-title { font-size: 1.1rem; }
+.event-card .icon-list { margin: .15rem 0 .35rem; gap: .4rem; }
+.event-grid .add-card { min-height: 0; }
+.event-card .body { display: flex; flex-direction: column; flex: 1; }
