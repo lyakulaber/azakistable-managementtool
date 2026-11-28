@@ -1015,3 +1015,4 @@ select {
   text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
 }
 td select { padding-right: 2rem !important; background-position: right .7rem center !important; }
+.ktext { font-weight: 600; letter-spacing: -.005em; }
