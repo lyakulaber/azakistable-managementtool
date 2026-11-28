@@ -1423,3 +1423,4 @@ dialog.drawer .form-grid .full { grid-column: 1 / -1; }
 .detail-view .detail-img { height: 180px; }
 .detail-mood { columns: 3 110px; }
 dialog.drawer .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rr-edit { width: 34px; height: 34px; }
