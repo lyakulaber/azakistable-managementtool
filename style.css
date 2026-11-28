@@ -1424,3 +1424,16 @@ dialog.drawer .form-grid .full { grid-column: 1 / -1; }
 .detail-mood { columns: 3 110px; }
 dialog.drawer .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rr-edit { width: 34px; height: 34px; }
+
+/* Tabelle bei offenem Seitenpanel: weniger Spalten, kein Umbruch */
+@media (min-width: 861px) {
+  body.drawer-open .rr, body.drawer-open .rr-head { min-width: 0; }
+  body.drawer-open .rr-loc { grid-template-columns: 56px minmax(0, 1.6fr) minmax(0, .8fr) minmax(0, 1.1fr) 34px; }
+  body.drawer-open .rr-loc > :nth-child(4), body.drawer-open .rr-loc > :nth-child(5), body.drawer-open .rr-loc > :nth-child(7) { display: none; }
+  body.drawer-open .rr-par { grid-template-columns: 56px minmax(0, 1.6fr) minmax(0, .6fr) minmax(0, 1.1fr) 34px; }
+  body.drawer-open .rr-par > :nth-child(5), body.drawer-open .rr-par > :nth-child(6), body.drawer-open .rr-par > :nth-child(7) { display: none; }
+  body.drawer-open .rr > div, body.drawer-open .rr-head > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.drawer-open .tabs-row { flex-wrap: nowrap; }
+  body.drawer-open .tabs-row .tabs { flex-wrap: nowrap; overflow: hidden; }
+  body.drawer-open .tabs-row .tabs button { white-space: nowrap; }
+}
