@@ -1354,3 +1354,14 @@ dialog.drawer .media-stage { aspect-ratio: 16 / 10; border-radius: 18px; }
 dialog.drawer .media-thumb { flex-basis: 56px; height: 56px; }
 .detail-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: -6px; }
 .detail-thumbs img, .detail-thumbs video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; cursor: zoom-in; display: block; background: var(--surface-2); }
+
+/* ---------- Einheitliche Tabellen-Kopfzeile (überall gleich, dunkler als Hintergrund) ---------- */
+table thead th {
+  background: #E7E6E2; color: #6F6C66; font-size: .7rem; font-weight: 500; text-transform: none; letter-spacing: 0;
+  padding: .45rem .6rem; border-bottom: 0;
+}
+table thead th:first-child { border-radius: 12px 0 0 12px; padding-left: 1rem; }
+table thead th:last-child { border-radius: 0 12px 12px 0; }
+table.rows tbody td:first-child { padding-left: 1rem; }
+.rc-head, .rr-head { background: #E7E6E2; color: #6F6C66; font-size: .7rem; font-weight: 500; border-radius: 12px; padding-top: .45rem; padding-bottom: .45rem; }
+.rc-addbar:has(.rc-addtitle:empty) { justify-content: flex-end; }
