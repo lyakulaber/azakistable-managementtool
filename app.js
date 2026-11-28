@@ -2244,18 +2244,20 @@ ${blocks}
           </section>
           ${n.blocks.length ? '' : `<section class="tile"><h2 class="tile-title">Mit einer Vorlage starten</h2>
             <div class="nb-templates">${Object.keys(NL_TEMPLATES).map((t) => `<button class="nb-tpl" data-a="nl-template" data-t="${esc(t)}"><strong>${esc(t)}</strong><span class="small muted">${t === 'Event-Einladung' ? 'Titelbild, Einladungstext, Event-Karte' : t === 'Monats-Update' ? 'Überschriften, Text, Bild, Termine' : 'Danke-Text und Fotos vom Abend'}</span></button>`).join('')}</div></section>`}
-          <div class="nb-blocks">${n.blocks.map((b, i) => `
-            <section class="tile nb-block" data-bid="${b.id}">
-              <div class="nb-block-head"><span class="pill">${esc(label(b.type))}</span>
-                <div class="nb-tools">
-                  ${i > 0 ? `<button class="round sm" data-a="nl-move" data-dir="-1" data-bid="${b.id}" aria-label="Nach oben">↑</button>` : ''}
-                  ${i < n.blocks.length - 1 ? `<button class="round sm" data-a="nl-move" data-dir="1" data-bid="${b.id}" aria-label="Nach unten">↓</button>` : ''}
-                  <button class="round sm" data-a="nl-del" data-bid="${b.id}" aria-label="Block entfernen">✕</button>
-                </div></div>
-              ${fields(b)}
-            </section>`).join('')}</div>
           <section class="tile nb-add"><span class="small muted">Block hinzufügen</span>
             <div class="chips">${NL_BLOCKS.map(([k, l]) => `<button class="pill nb-add-btn" data-a="nl-add" data-type="${k}">+ ${l}</button>`).join('')}</div></section>
+          <div class="nb-blocks">${n.blocks.map((b) => `
+            <section class="tile nb-block" data-bid="${b.id}">
+              <div class="nb-block-head">
+                <div class="nb-title">
+                  <span class="nb-handle" title="Zum Verschieben ziehen" aria-label="Block verschieben (Pfeiltasten)" tabindex="0" role="button">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                  </span>
+                  <span class="pill">${esc(label(b.type))}</span>
+                </div>
+                <button class="round sm" data-a="nl-del" data-bid="${b.id}" aria-label="Block entfernen">✕</button></div>
+              ${fields(b)}
+            </section>`).join('')}</div>
         </div>
         <div class="nb-right">
           <div class="nb-device"><div class="nb-mailhead"><strong class="ellipsis" id="nbHeadSubject">${esc(n.subject)}</strong><span class="small muted ellipsis" id="nbHeadPre">${esc(n.preheader || '')}</span></div>
@@ -2270,6 +2272,42 @@ ${blocks}
     frame.addEventListener('load', () => { try { frame.style.height = frame.contentDocument.documentElement.scrollHeight + 'px'; } catch {} });
     $('#nbSubject').addEventListener('input', (ev) => { n.subject = ev.target.value; $('#nbHeadSubject').textContent = n.subject; save(); refresh(); });
     $('#nbPre').addEventListener('input', (ev) => { n.preheader = ev.target.value; $('#nbHeadPre').textContent = n.preheader; save(); refresh(); });
+    // Drag & Drop am Griff
+    const list = $('.nb-blocks', app);
+    let dragId = null;
+    const move = (from, to) => {
+      if (from < 0 || to < 0 || from === to) return;
+      const [it] = n.blocks.splice(from, 1); n.blocks.splice(to, 0, it); save(); renderNewsletterEditor(id);
+    };
+    $$('.nb-block', app).forEach((el) => {
+      const h = $('.nb-handle', el);
+      h.addEventListener('mousedown', () => { el.draggable = true; });
+      h.addEventListener('touchstart', () => { el.draggable = true; }, { passive: true });
+      h.addEventListener('keydown', (ev) => {
+        const i = n.blocks.findIndex((b) => b.id === el.dataset.bid);
+        if (ev.key === 'ArrowUp' && i > 0) { ev.preventDefault(); move(i, i - 1); setTimeout(() => $(`.nb-block[data-bid="${el.dataset.bid}"] .nb-handle`)?.focus(), 30); }
+        if (ev.key === 'ArrowDown' && i < n.blocks.length - 1) { ev.preventDefault(); move(i, i + 1); setTimeout(() => $(`.nb-block[data-bid="${el.dataset.bid}"] .nb-handle`)?.focus(), 30); }
+      });
+      el.addEventListener('dragstart', (ev) => { dragId = el.dataset.bid; el.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', dragId); });
+      el.addEventListener('dragend', () => { el.draggable = false; el.classList.remove('dragging'); $$('.nb-block', app).forEach((x) => x.classList.remove('drop-before', 'drop-after')); dragId = null; });
+      el.addEventListener('dragover', (ev) => {
+        if (!dragId || dragId === el.dataset.bid) return;
+        ev.preventDefault();
+        const r = el.getBoundingClientRect(); const after = ev.clientY > r.top + r.height / 2;
+        el.classList.toggle('drop-after', after); el.classList.toggle('drop-before', !after);
+      });
+      el.addEventListener('dragleave', () => el.classList.remove('drop-before', 'drop-after'));
+      el.addEventListener('drop', (ev) => {
+        ev.preventDefault(); if (!dragId) return;
+        const after = el.classList.contains('drop-after');
+        const from = n.blocks.findIndex((b) => b.id === dragId);
+        let to = n.blocks.findIndex((b) => b.id === el.dataset.bid) + (after ? 1 : 0);
+        if (from < to) to -= 1;
+        move(from, to);
+      });
+    });
+    if (list) list.addEventListener('dragover', (ev) => { if (dragId) ev.preventDefault(); });
+
     $$('.nb-block', app).forEach((el) => {
       const b = n.blocks.find((x) => x.id === el.dataset.bid);
       $$('[data-k]', el).forEach((inp) => inp.addEventListener(inp.tagName === 'SELECT' ? 'change' : 'input', () => { b[inp.dataset.k] = inp.value; save(); refresh(); }));
