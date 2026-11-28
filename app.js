@@ -296,6 +296,50 @@ if (st.seeds.venue1) return st;
 
   // Einmalig: recherchierte Locations in Bielefeld (Daten bitte vor Ort prüfen)
 function seedBielefeld(st) {
+  // ánnas deli (Daten: Instagram, Impressum, Presse; Stand 28.11.2026)
+  if (!st.seeds.annas1) {
+    if (!st.locations.some((l) => /[aá]nnas deli/i.test(l.name))) {
+      st.locations.push({
+        id: uid(), name: 'ánnas deli', status: 'In Prüfung', fav: false,
+        address: 'Teutoburger Straße 41, 33604 Bielefeld', city: 'Bielefeld', capacity: '',
+        priceInfo: 'Auf Anfrage',
+        contact: 'Anna Schulke (Inhaberin)', phone: '0521 30519626', email: 'info@annas-deli.com',
+        website: 'https://annasdeli.github.io/Impressum/', instagram: '@annasdeli.bi',
+        photos: [],
+        notes: [
+          'Café mit Frühstück und Brunch, vegetarisch und vegan-freundlich, guter Kaffee.',
+          'Eröffnet am 29.05.2025 von Anna Schulke (Lehrerin, führt das Café an drei Tagen pro Woche).',
+          'Öffnungszeiten laut Presse/Verzeichnissen: Fr–So 9–17 Uhr, Mo–Do geschlossen (bitte prüfen).',
+          'Instagram-Bio: „No reservations“ – Event/Exklusivnutzung direkt anfragen.',
+          'Kapazität und Preise für Events: unbekannt, bitte anfragen.',
+          'Quellen: instagram.com/annasdeli.bi, Impressum annasdeli.github.io, nw.de, coolibri.de.',
+        ].join('\n'),
+      });
+    }
+    st.seeds.annas1 = true;
+  }
+  // Pilatica (Daten von pilatica.com, Stand 28.11.2026)
+  if (!st.seeds.pilatica1) {
+    if (!st.partners.some((p) => /pilatica/i.test(p.name))) {
+      const img = 'https://static.wixstatic.com/media/6d39f9_66dec769a0ef455f82aa9449456e001d%7Emv2.jpg/v1/fit/w_2500,h_1330,al_c/6d39f9_66dec769a0ef455f82aa9449456e001d%7Emv2.jpg';
+      st.partners.push({
+        id: uid(), name: 'Pilatica', category: 'Sport & Wellness', rating: 0,
+        contact: 'Pilatica GmbH', phone: '+49 170 2673449', email: 'hello@pilatica.com',
+        website: 'https://www.pilatica.com', instagram: '@pilatica.club',
+        priceInfo: 'Kooperation auf Anfrage', image: img, photos: [{ type: 'image', src: img }],
+        notes: [
+          'Fitness-Studios: Reformer Pilates (RE:FORM, RE:LOAD, RE:HIIT), Krafttraining (Build), Cardio (Burn), Hybrid/HYROX, Indoor Cycling (Ride, coming soon).',
+          'Bielefeld Sieker: Otto-Brenner-Str. 201, 33604 Bielefeld – Reformer Pilates, private Tower Classes, Indoor-Cycling-Studio und Energy Bar im Aufbau.',
+          'Bielefeld Oldentrup: Friedrich-Hagemann-Str. 64A, 33719 Bielefeld (Copa Padel Halle) – Build, Burn, Hybrid.',
+          'Paderborn: Am Atlaswerk 20b, 33106 Paderborn.',
+          'Buchung über App (iOS/Android, bsport). Telefon/WhatsApp: +49 170 2673449.',
+          'Firmensitz: Pilatica GmbH, Brunnenstr. 52, 33332 Gütersloh.',
+          'Quelle: pilatica.com (Bild von der Website verlinkt).',
+        ].join('\n'),
+      });
+    }
+    st.seeds.pilatica1 = true;
+  }
   // Studio Sisu (Daten von studiosisu.de, Stand 28.11.2026)
   if (!st.seeds.sisu1) {
     if (!st.locations.some((l) => /studio sisu/i.test(l.name))) {
@@ -1718,7 +1762,7 @@ function viewNewsletter(id) {
           ${line('cal', 'Event', ev ? `<a href="#/event/${ev.id}">${esc(ev.title)}</a>` : '')}
         </ul>
         <div class="detail-mood-head"><span>Vorschau</span><span class="small muted">${(n.blocks || []).length} Blöcke</span></div>
-        <div class="nl-mini"><iframe title="Newsletter-Vorschau" sandbox="allow-same-origin"></iframe></div>
+        <div class="nl-mini"><iframe title="Newsletter-Vorschau" sandbox="allow-same-origin" scrolling="no"></iframe></div>
       </div>
     </div>`;
   $('[data-m=close]', modal).addEventListener('click', () => modal.close());
@@ -1728,7 +1772,14 @@ function viewNewsletter(id) {
   modal.dataset.view = 'nl:' + id;
   const fr = $('.nl-mini iframe', modal);
   fr.srcdoc = newsletterHtml(n);
-  fr.addEventListener('load', () => { try { fr.style.height = fr.contentDocument.documentElement.scrollHeight + 'px'; } catch {} });
+  // Nur das Panel scrollt: Vorschau immer so hoch wie ihr Inhalt
+  fr.addEventListener('load', () => {
+    try {
+      const d = fr.contentDocument; d.documentElement.style.overflow = 'hidden'; d.body.style.overflow = 'hidden';
+      const fit = () => { fr.style.height = '0px'; fr.style.height = d.documentElement.scrollHeight + 'px'; };
+      fit(); d.querySelectorAll('img').forEach((im) => im.complete || im.addEventListener('load', fit));
+    } catch {}
+  });
 }
 
 function renderStammdaten() {
