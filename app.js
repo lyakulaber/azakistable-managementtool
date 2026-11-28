@@ -584,10 +584,17 @@ function seedBielefeld(st) {
              <button type="button" class="round sm" data-m-act="del" title="Entfernen" aria-label="Entfernen">✕</button>
            </div>`
         : `<button type="button" class="media-empty" data-m-act="add">${plusSvg}<span>Bilder oder Video hinzufügen</span><small>Mehrere auswählen für ein Karussell</small></button>`;
-      strip.innerHTML = items.map((m, i) => `<button type="button" class="media-thumb ${i === active ? 'active' : ''}" data-m-i="${i}" style="background-image:url('${esc(m.type === 'video' ? (m.poster || '') : safeUrl(m.src))}')">${m.type === 'video' ? '<span>▶</span>' : ''}</button>`).join('')
+      strip.innerHTML = items.map((m, i) => `<div role="button" tabindex="0" draggable="true" class="media-thumb ${i === active ? 'active' : ''}" data-m-i="${i}" title="Ziehen zum Verschieben" style="background-image:url('${esc(m.type === 'video' ? (m.poster || '') : safeUrl(m.src))}')">${m.type === 'video' ? '<span>▶</span>' : ''}<button type="button" class="mt-del" data-m-del="${i}" title="Löschen" aria-label="Bild löschen">✕</button></div>`).join('')
         + (items.length ? `<button type="button" class="media-thumb add" data-m-act="add" title="Hinzufügen" aria-label="Bilder oder Video hinzufügen">${plusSvg}</button>` : '');
     };
     wrap.addEventListener('click', (ev) => {
+      const del = ev.target.closest('[data-m-del]');
+      if (del) {
+        ev.preventDefault();
+        const i = Number(del.dataset.mDel);
+        items.splice(i, 1); if (i < active || active >= items.length) active = Math.max(0, active - 1);
+        sync(); return render();
+      }
       const b = ev.target.closest('[data-m-act], [data-m-i]'); if (!b) return;
       ev.preventDefault();
       if (b.dataset.mI !== undefined) { active = Number(b.dataset.mI); return render(); }
@@ -597,6 +604,34 @@ function seedBielefeld(st) {
       const to = act === 'left' ? active - 1 : active + 1;
       [items[active], items[to]] = [items[to], items[active]]; active = to; sync(); render();
     });
+    // Vorschaubilder per Drag & Drop verschieben
+    let dragFrom = -1;
+    strip.addEventListener('dragstart', (ev) => {
+      const t = ev.target.closest('[data-m-i]'); if (!t) return;
+      dragFrom = Number(t.dataset.mI); t.classList.add('dragging');
+      ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', String(dragFrom)); } catch {}
+    });
+    strip.addEventListener('dragover', (ev) => {
+      if (dragFrom < 0) return;
+      const t = ev.target.closest('[data-m-i]'); ev.preventDefault();
+      $$('.media-thumb.drop-before, .media-thumb.drop-after', strip).forEach((x) => x.classList.remove('drop-before', 'drop-after'));
+      if (!t || Number(t.dataset.mI) === dragFrom) return;
+      const r = t.getBoundingClientRect();
+      t.classList.add(ev.clientX < r.left + r.width / 2 ? 'drop-before' : 'drop-after');
+    });
+    strip.addEventListener('drop', (ev) => {
+      if (dragFrom < 0) return; ev.preventDefault();
+      const t = ev.target.closest('[data-m-i]');
+      if (t && Number(t.dataset.mI) !== dragFrom) {
+        const r = t.getBoundingClientRect();
+        let to = Number(t.dataset.mI) + (ev.clientX < r.left + r.width / 2 ? 0 : 1);
+        const cur = items[active];
+        const [m] = items.splice(dragFrom, 1); if (dragFrom < to) to--;
+        items.splice(to, 0, m); active = items.indexOf(cur); sync();
+      }
+      dragFrom = -1; render();
+    });
+    strip.addEventListener('dragend', () => { dragFrom = -1; render(); });
     file.addEventListener('change', async () => {
       const files = [...file.files]; file.value = '';
       for (const f of files) {
