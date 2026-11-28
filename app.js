@@ -307,6 +307,7 @@
       income: Array.isArray(s.income) ? s.income : [],
       seeds: s.seeds || {},
       newsletters: Array.isArray(s.newsletters) ? s.newsletters : [],
+      members: Array.isArray(s.members) ? s.members : [],
       settings: { websiteUrl: '', ...(s.settings || {}) },
     };
   }
@@ -405,7 +406,7 @@
       return renderEvent(id);
     }
     ui.lastEvent = null;
-    const views = { dashboard: renderDashboard, projects: renderEvents, tasks: renderTasks, relations: renderStammdaten, ci: renderCI, social: renderSocial, invoices: renderInvoices, income: renderIncome, newsletter: renderNewsletter, daten: renderData };
+    const views = { dashboard: renderDashboard, projects: renderEvents, tasks: renderTasks, relations: renderStammdaten, ci: renderCI, social: renderSocial, invoices: renderInvoices, income: renderIncome, newsletter: renderNewsletter, community: renderCommunity, daten: renderData };
     document.body.dataset.page = current;
     (views[current] || renderDashboard)();
   }
@@ -1086,7 +1087,7 @@
     const tmpl = cols.map((c) => c.w || 'minmax(0, 1fr)').join(' ') + ' 76px';
     const cell = (c, it, editing) => {
       const v = it[c.key] ?? '';
-      if (!editing) {
+      if (!editing || c.readonly) {
         const shown = c.show ? c.show(v, it) : esc(v);
         return `<div class="rc-cell ${c.num ? 'num' : ''}">${shown !== '' && shown != null ? shown : '<span class="muted">–</span>'}</div>`;
       }
@@ -1399,9 +1400,8 @@
     const web = safeUrl(x.website), insta = x.instagram ? instaUrl(x.instagram) : '';
     const href = web || insta;
     const label = web ? web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : insta ? '@' + insta.split('/').pop() : 'Keine Website hinterlegt';
-    return `<div class="pillbar">
-      <span class="ic plain">${icon(web ? 'link' : insta ? 'insta' : 'link')}</span>
-      ${href ? `<a class="grow small ellipsis" href="${esc(href)}" target="_blank" rel="noopener" data-stop>${esc(label)}</a>` : `<span class="grow small muted">${label}</span>`}
+    return `<div class="card-links">
+      ${href ? `<a class="link-pill" href="${esc(href)}" target="_blank" rel="noopener" data-stop>${icon(web ? 'globe' : 'insta', 14)}${web ? 'Website' : 'Instagram'}</a>` : '<span class="small muted">Keine Website</span>'}
       <button class="pill-btn" data-a="${editAction}" data-id="${x.id}">Details</button>
     </div>`;
   };
@@ -1459,7 +1459,7 @@
             ${line('user', 'Ansprechpartner:in', esc(x.contact))}
             ${line('phone', 'Telefon', x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : '')}
             ${line('mail', 'E-Mail', x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : '')}
-            ${line('link', 'Website', web ? `<a href="${esc(web)}" target="_blank" rel="noopener">${esc(web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a>` : '')}
+            ${line('link', 'Website', web ? `<a href="${esc(web)}" target="_blank" rel="noopener">Website öffnen ↗</a>` : '')}
             ${line('insta', 'Instagram', insta ? `<a href="${esc(insta)}" target="_blank" rel="noopener">@${esc(insta.split('/').pop())} ↗</a>` : '')}
             ${line('cal', isLoc ? 'Genutzt für' : 'Gebucht für', used.map((e) => `<a href="#/event/${e.id}">${esc(e.title)}</a>`).join(', '))}
           </ul>
@@ -1494,7 +1494,7 @@
       const webLink = (x) => {
         const web = safeUrl(x.website), insta = x.instagram ? instaUrl(x.instagram) : '';
         const href = web || insta; if (!href) return dash;
-        return `<a href="${esc(href)}" target="_blank" rel="noopener" data-stop class="ellipsis">${esc(web ? web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '@' + insta.split('/').pop())}</a>`;
+        return `<a class="link-pill" href="${esc(href)}" target="_blank" rel="noopener" data-stop>${icon(web ? 'globe' : 'insta', 13)}${web ? 'Website' : 'Instagram'}</a>`;
       };
       if (isLoc) {
         const list = state.locations.filter(match).filter((l) => ui.cityFilter === 'alle' || !ui.cityFilter || cityOf(l) === ui.cityFilter).sort((a, b) => cityOf(a).localeCompare(cityOf(b)) || a.name.localeCompare(b.name));
@@ -2370,6 +2370,99 @@ ${blocks}
   }
 
   // ====================================================================
+  // Community – Club-Mitglieder / Newsletter-Abonnent:innen
+  // ====================================================================
+  const normTxt = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  const handleOf = (h) => String(h || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/\/$/, '').toLowerCase();
+  // Tickets einer Person: Abgleich mit Income-Buchungen über Name, Instagram oder E-Mail
+  function memberTickets(m) {
+    const full = normTxt(`${m.first} ${m.last}`), rev = normTxt(`${m.last} ${m.first}`);
+    const h = handleOf(m.insta), mail = normTxt(m.email);
+    const hits = state.income.filter((i) => {
+      const b = normTxt(i.buyer); if (!b) return false;
+      return (m.first && m.last && (b.includes(full) || b.includes(rev))) || (h && b.includes(h)) || (mail && b.includes(mail));
+    });
+    return { qty: hits.reduce((s, i) => s + (num(i.qty) || 1), 0), events: [...new Set(hits.map((i) => eventById(i.eventId)?.title).filter(Boolean))] };
+  }
+
+  function renderCommunity() {
+    const f = ui.memberFilter || 'alle';
+    const q = (ui.memberSearch || '').trim().toLowerCase();
+    const all = state.members.map((m) => ({ m, t: memberTickets(m) }));
+    const list = all.filter(({ m, t }) => (f === 'alle' || (f === 'ticket' ? t.qty > 0 : t.qty === 0))
+      && (!q || `${m.first} ${m.last} ${m.insta} ${m.email}`.toLowerCase().includes(q)))
+      .sort((a, b) => (a.m.last || '').localeCompare(b.m.last || '') || (a.m.first || '').localeCompare(b.m.first || ''));
+    const withTicket = all.filter(({ t }) => t.qty > 0).length;
+    const ages = state.members.map((m) => num(m.age)).filter((a) => a > 0);
+    const avgAge = ages.length ? Math.round(ages.reduce((s, a) => s + a, 0) / ages.length) : 0;
+    const cols = [
+      { key: 'first', label: 'Vorname', w: 'minmax(110px, 1fr)' },
+      { key: 'last', label: 'Nachname', w: 'minmax(110px, 1fr)' },
+      { key: 'age', label: 'Alter', type: 'number', num: true, w: 'minmax(56px, .4fr)', show: (v) => v === '' ? '' : String(num(v)) },
+      { key: 'insta', label: 'Instagram', w: 'minmax(120px, 1fr)', ph: '@handle', show: (v) => v ? `<a href="${esc(instaUrl(handleOf(v)))}" target="_blank" rel="noopener" data-stop>@${esc(handleOf(v))}</a>` : '' },
+      { key: 'email', label: 'E-Mail', type: 'email', w: 'minmax(150px, 1.3fr)' },
+      { key: '_ticket', label: 'Ticket gekauft', readonly: true, w: 'minmax(120px, .9fr)', show: (v, it) => { const t = memberTickets(it); return t.qty ? `${badge(`Ja · ${t.qty}`, 'sage')}${t.events.length ? ` <span class="small muted">${esc(t.events.join(', '))}</span>` : ''}` : badge('Nein'); } },
+    ];
+    app.innerHTML = `
+      <div class="page-head"><div><h1>Community</h1></div>
+        <div class="actions"><label class="btn">CSV importieren<input type="file" accept=".csv,text/csv,text/plain" id="memberCsv" class="hidden"></label></div>
+      </div>
+      <div class="stat-row">
+        <div class="tile"><div class="small muted">Mitglieder</div><div class="big-text">${state.members.length}</div><div class="small muted">im Club & Newsletter</div></div>
+        <div class="tile"><div class="small muted">Mit Ticket</div><div class="big-text">${withTicket}</div><div class="small muted">${state.members.length ? Math.round((withTicket / state.members.length) * 100) : 0} % der Community</div></div>
+        <div class="tile"><div class="small muted">Ohne Ticket</div><div class="big-text">${state.members.length - withTicket}</div><div class="small muted">potenzielle Gäste</div></div>
+        <div class="tile"><div class="small muted">Ø Alter</div><div class="big-text">${avgAge || '–'}</div><div class="small muted">${ages.length} mit Altersangabe</div></div>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="memberSearch" placeholder="Suchen…" value="${esc(ui.memberSearch || '')}">
+        <div class="segmented">${[['alle', 'Alle'], ['ticket', 'Mit Ticket'], ['ohne', 'Ohne Ticket']].map(([k, l]) => `<button data-a="member-filter" data-f="${k}" class="${f === k ? 'active' : ''}">${l}</button>`).join('')}</div>
+      </div>
+      ${rowCards({
+        key: 'member', cols, groups: [{ name: '', items: list.map(({ m }) => m) }], active: ui.rcActive, addLabel: 'Mitglied hinzufügen',
+        empty: state.members.length ? 'Niemand passt zu diesem Filter.' : 'Noch keine Mitglieder – mit <strong>+</strong> oben rechts anlegen oder eine CSV aus deinem Newsletter-Tool importieren.',
+        totalHtml: `<span>Gesamt</span><span><small>Mitglieder</small>${state.members.length}</span><span><small>Mit Ticket</small>${withTicket}</span><span><small>Ø Alter</small>${avgAge || '–'}</span>`,
+      })}
+      <p class="small muted" style="margin:.8rem .25rem 0">„Ticket gekauft“ wird automatisch aus den Buchungen unter Income erkannt (Name, Instagram oder E-Mail im Feld Käufer:in).</p>`;
+
+    const s = $('#memberSearch');
+    s.addEventListener('input', () => { ui.memberSearch = s.value; const p = s.selectionStart; renderCommunity(); const n = $('#memberSearch'); n.focus(); n.setSelectionRange(p, p); });
+    $('#memberCsv').addEventListener('change', async (ev) => { const file = ev.target.files[0]; if (file) importMembersCsv(await file.text()); });
+    bindRowCards(app, 'member', {
+      list: () => state.members,
+      onAdd: () => { const m = { id: uid(), first: '', last: '', age: '', insta: '', email: '', since: today(), newsletter: true, _new: true }; state.members.unshift(m); return m; },
+      onSave: (m) => { delete m._new; m.insta = m.insta ? '@' + handleOf(m.insta) : ''; if (!m.first.trim() && !m.last.trim()) m.first = 'Neues Mitglied'; },
+      onDelete: (id) => { state.members = state.members.filter((x) => x.id !== id); },
+      rerender: renderCommunity,
+    });
+  }
+
+  function importMembersCsv(text) {
+    const rows = parseCsv(text.replace(/^﻿/, ''));
+    if (rows.length < 2) return toast('Keine Daten in der Datei gefunden');
+    const head = rows[0].map((h) => h.toLowerCase().trim());
+    const find = (...keys) => head.findIndex((h) => keys.some((k) => h === k || h.includes(k)));
+    const c = {
+      first: find('vorname', 'first name', 'firstname', 'first'), last: find('nachname', 'last name', 'lastname', 'surname', 'last'),
+      name: find('name', 'full name'), age: find('alter', 'age'), insta: find('instagram', 'insta', 'ig'), email: find('e-mail', 'email', 'mail'),
+    };
+    if (c.first < 0 && c.last < 0 && c.name < 0 && c.email < 0) return toast('Spalten nicht erkannt (z. B. Vorname, Nachname, E-Mail)');
+    const known = new Set(state.members.map((m) => normTxt(m.email)).filter(Boolean));
+    let added = 0, skipped = 0;
+    rows.slice(1).forEach((r) => {
+      let first = c.first >= 0 ? r[c.first] : '', last = c.last >= 0 ? r[c.last] : '';
+      if (!first && !last && c.name >= 0) { const parts = String(r[c.name] || '').trim().split(/\s+/); first = parts.shift() || ''; last = parts.join(' '); }
+      const email = c.email >= 0 ? String(r[c.email] || '').trim() : '';
+      if (!first && !last && !email) return;
+      if (email && known.has(normTxt(email))) { skipped++; return; }
+      state.members.push({ id: uid(), first: String(first).trim(), last: String(last).trim(), age: c.age >= 0 ? String(r[c.age] || '').trim() : '', insta: c.insta >= 0 && r[c.insta] ? '@' + handleOf(r[c.insta]) : '', email, since: today(), newsletter: true });
+      if (email) known.add(normTxt(email));
+      added++;
+    });
+    save(); renderCommunity();
+    toast(`${added} Mitglieder importiert${skipped ? `, ${skipped} doppelte übersprungen` : ''}`);
+  }
+
+  // ====================================================================
   // Daten & Backup
   // ====================================================================
   function renderData() {
@@ -2468,6 +2561,7 @@ ${blocks}
       values: { handle: state.social.handle },
       onSave: (d) => { state.social.handle = d.handle.trim(); save(); route(); toast('Instagram gespeichert'); },
     }),
+    'member-filter': (d) => { ui.memberFilter = d.f; renderCommunity(); },
     'new-newsletter': () => {
       const n = { id: uid(), subject: 'Neuer Newsletter', preheader: '', status: 'Entwurf', date: addDays(today(), 7), time: '09:00', audience: 'Alle', blocks: [] };
       state.newsletters.push(n); save(); location.hash = '#/newsletter/' + n.id;
