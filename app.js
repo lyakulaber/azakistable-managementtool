@@ -2745,12 +2745,15 @@ ${blocks}
     return { qty: hits.reduce((s, i) => s + (num(i.qty) || 1), 0), events: [...new Set(hits.map((i) => eventById(i.eventId)?.title).filter(Boolean))] };
   }
 
+  // Kommagetrennte Werte (Landingpage: Bereich, Interessen) als kleine Pills
+  const tagList = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => `<span class="gp-tag">${esc(x)}</span>`).join(' ');
+
   function renderCommunity() {
     const f = ui.memberFilter || 'alle';
     const q = (ui.memberSearch || '').trim().toLowerCase();
     const all = state.members.map((m) => ({ m, t: memberTickets(m) }));
     const list = all.filter(({ m, t }) => (f === 'alle' || (f === 'ticket' ? t.qty > 0 : t.qty === 0))
-      && (!q || `${m.first} ${m.last} ${m.insta} ${m.email} ${m.job || ''}`.toLowerCase().includes(q)))
+      && (!q || `${m.first} ${m.last} ${m.insta} ${m.email} ${m.job || ''} ${m.field || ''} ${m.interests || ''}`.toLowerCase().includes(q)))
       .sort((a, b) => (a.m.last || '').localeCompare(b.m.last || '') || (a.m.first || '').localeCompare(b.m.first || ''));
     const withTicket = all.filter(({ t }) => t.qty > 0).length;
     const ages = state.members.map((m) => num(m.age)).filter((a) => a > 0);
@@ -2762,6 +2765,8 @@ ${blocks}
       { key: 'age', label: 'Alter', type: 'number', num: true, w: 'minmax(56px, .4fr)', show: (v) => v === '' ? '' : String(num(v)) },
       { key: 'insta', label: 'Instagram', w: 'minmax(120px, 1fr)', ph: '@handle', show: (v) => v ? `<a href="${esc(instaUrl(handleOf(v)))}" target="_blank" rel="noopener" data-stop>@${esc(handleOf(v))}</a>` : '' },
       { key: 'email', label: 'E-Mail', type: 'email', w: 'minmax(150px, 1.3fr)' },
+      { key: 'field', label: 'Bereich', w: 'minmax(120px, 1fr)', ph: 'z. B. food, art', show: (v) => tagList(v) },
+      { key: 'interests', label: 'Interessen', w: 'minmax(150px, 1.3fr)', ph: 'z. B. Supper Club', show: (v) => tagList(v) },
       { key: '_ticket', label: 'Ticket gekauft', readonly: true, w: 'minmax(120px, .9fr)', show: (v, it) => { const t = memberTickets(it); return t.qty ? `${badge(`Ja · ${t.qty}`, 'sage')}${t.events.length ? ` <span class="small muted">${esc(t.events.join(', '))}</span>` : ''}` : badge('Nein'); } },
     ];
     app.innerHTML = `
