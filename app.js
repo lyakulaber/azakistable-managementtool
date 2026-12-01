@@ -2846,8 +2846,8 @@ ${blocks}
       const since = /^\d{4}-\d{2}-\d{2}/.test(s.date || '') ? s.date.slice(0, 10) : today();
       state.members.push({
         id: uid(), first: parts.shift() || '', last: parts.join(' '), job: '', age: '', insta: '', email, since, newsletter: true,
-        source: 'landingpage', interests: String(s.interests || ''),
-        notes: `Über die Landingpage angemeldet${s.interests ? ` · Interessen: ${s.interests}` : ''}`,
+        source: 'landingpage', interests: String(s.interests || ''), field: String(s.field || ''),
+        notes: `Über die Landingpage angemeldet${s.field ? ` · Bereich: ${s.field}` : ''}${s.interests ? ` · Interessen: ${s.interests}` : ''}`,
       });
       known.add(normTxt(email));
       added++;
