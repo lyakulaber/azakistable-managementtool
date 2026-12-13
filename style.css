@@ -1620,3 +1620,14 @@ dialog.confirm-dlg::backdrop { background: rgba(43, 43, 43, .35); backdrop-filte
 .confirm-actions .btn { flex: 1; justify-content: center; }
 .confirm-actions .btn:not(.primary) { background: #F3F3F1; }
 .confirm-actions .btn.danger { background: #B5523B; border-color: #B5523B; color: #fff; }
+
+/* Aktive Zeile: kein Rahmen, nur ein Indikator links */
+.rc-row.active { box-shadow: none; position: relative; }
+.rc-row.active::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: var(--btn); }
+.rc-row:focus-visible { outline-offset: 2px; }
+
+/* Sicherheitsabfrage: immer mittig und fix im Fenster */
+dialog.confirm-dlg[open] {
+  position: fixed; inset: 0; margin: auto; width: fit-content; height: fit-content;
+  max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); box-shadow: none; border-radius: 24px; overflow: visible;
+}
