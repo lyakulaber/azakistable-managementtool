@@ -1520,3 +1520,30 @@ body.locked .shell, body.locked #modal, body.locked #lightbox { display: none; }
 .gate-btn:hover { opacity: .88; }
 .gate-btn:disabled { opacity: .6; cursor: progress; }
 .gate-msg { margin: 0; min-height: 1.1em; font-size: .82rem; color: #B5523B; }
+
+/* Community mobil: Mitglieder als Karten statt breiter Tabelle */
+@media (max-width: 640px) {
+  [data-rc-wrap="member"] { overflow: visible; }
+  [data-rc-wrap="member"] .rc-head { display: none; }
+  [data-rc-wrap="member"] .rc-row {
+    min-width: 0; grid-template-columns: minmax(0, 1fr) auto !important; gap: .4rem .6rem;
+    padding: .9rem 1rem; align-items: center;
+  }
+  [data-rc-wrap="member"] .rc-cell { grid-column: 1 / -1; display: flex; gap: .75rem; justify-content: space-between; align-items: center; white-space: normal; overflow: visible; font-size: .86rem; }
+  [data-rc-wrap="member"] .rc-cell::before { content: attr(data-label); flex: none; color: var(--muted); font-size: .74rem; }
+  [data-rc-wrap="member"] .rc-cell > * { min-width: 0; overflow-wrap: anywhere; text-align: right; }
+  [data-rc-wrap="member"] .rc-cell .tag-row, [data-rc-wrap="member"] .rc-cell .tag-stack { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  [data-rc-wrap="member"] .rc-cell .gp-tag { margin-left: 0; }
+  /* Vorname als Titelzeile, Stift daneben */
+  [data-rc-wrap="member"] .rc-row:not(.active) > .rc-cell:nth-child(1) { grid-column: 1; grid-row: 1; display: block; font-weight: 600; font-size: 1rem; }
+  [data-rc-wrap="member"] .rc-row:not(.active) > .rc-cell:nth-child(1)::before { content: none; }
+  [data-rc-wrap="member"] .rc-row:not(.active) > .rc-actions { grid-column: 2; grid-row: 1; }
+  [data-rc-wrap="member"] .rc-row:not(.active) .rc-cell.is-empty:not(:nth-child(1)) { display: none; }
+  /* Bearbeiten: Felder untereinander, Löschen/Speichern unten rechts */
+  [data-rc-wrap="member"] .rc-row.active > .rc-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  [data-rc-wrap="member"] .rc-row.active .rc-cell input { flex: 1; min-width: 0; text-align: right; }
+}
+
+/* Zeilen, die nur über den Stift bearbeitet werden */
+.rc-row.pen-only:not(.active) { cursor: default; }
+.rc-row.pen-only:not(.active):hover { transform: none; background: var(--surface); }
