@@ -1527,7 +1527,7 @@ const pickerHtml = pick ? `<section class="gp">
       const on = pick.has(m.id), done = linked.has(m.id);
       return `<button type="button" class="gp-item ${on ? 'on' : ''} ${done ? 'done' : ''}" data-gp="${m.id}" ${done ? 'disabled' : ''}>
         <span class="gp-av">${esc(((m.first || '')[0] || '') + ((m.last || '')[0] || ''))}</span>
-        <span class="gp-name"><strong>${esc(`${m.first} ${m.last}`.trim())}</strong><small class="muted">${esc([m.job, m.insta].filter(Boolean).join(' · '))}</small></span>
+        <span class="gp-name"><strong>${esc(`${m.first} ${m.last}`.trim())}</strong><small class="muted">${esc([m.insta, m.email].filter(Boolean).join(' · '))}</small></span>
         <span class="gp-check">${done ? '<small class="muted">schon dabei</small>' : on ? icon('check', 14).replace(ICONS.check, '<path d="M5 12.5l4.5 4.5L19 7.5"/>') : ''}</span></button>`;
     }).join('') : `<div class="rc-empty">${state.members.length ? 'Niemand gefunden.' : 'Noch keine Community-Mitglieder.'}</div>`}</div>
     <div class="gp-foot"><button type="button" class="btn sm" id="gpCancel">Abbrechen</button><span class="grow"></span>
@@ -2758,19 +2758,14 @@ ${blocks}
     const all = state.members.map((m) => ({ m, t: memberTickets(m) }));
     const list = all.filter(({ m, t }) => (f === 'alle' || (f === 'ticket' ? t.qty > 0 : t.qty === 0))
       && (!q || `${m.first} ${m.last} ${m.insta} ${m.email} ${m.job || ''} ${m.field || ''} ${m.interests || ''}`.toLowerCase().includes(q)))
-      .sort((a, b) => (a.m.last || '').localeCompare(b.m.last || '') || (a.m.first || '').localeCompare(b.m.first || ''));
+      .sort((a, b) => (a.m.first || '').localeCompare(b.m.first || ''));
     const withTicket = all.filter(({ t }) => t.qty > 0).length;
-    const ages = state.members.map((m) => num(m.age)).filter((a) => a > 0);
-    const avgAge = ages.length ? Math.round(ages.reduce((s, a) => s + a, 0) / ages.length) : 0;
     const cols = [
       { key: 'first', label: 'Vorname', w: 'minmax(110px, 1fr)' },
-      { key: 'last', label: 'Nachname', w: 'minmax(110px, 1fr)' },
-      { key: 'job', label: 'Beruf / Studium', w: 'minmax(130px, 1.1fr)', ph: 'z. B. Designerin, BWL-Studium' },
-      { key: 'age', label: 'Alter', type: 'number', num: true, w: 'minmax(56px, .4fr)', show: (v) => v === '' ? '' : String(num(v)) },
       { key: 'insta', label: 'Instagram', w: 'minmax(120px, 1fr)', ph: '@handle', show: (v) => v ? `<a href="${esc(instaUrl(handleOf(v)))}" target="_blank" rel="noopener" data-stop>@${esc(handleOf(v))}</a>` : '' },
       { key: 'email', label: 'E-Mail', type: 'email', w: 'minmax(150px, 1.3fr)' },
       { key: 'field', label: 'Bereich', w: 'minmax(120px, 1fr)', ph: 'z. B. food, art', show: (v) => tagList(v) },
-      { key: 'interests', label: 'Interessen', w: 'minmax(150px, 1.3fr)', ph: 'z. B. Supper Club', show: (v) => tagList(v) },
+      { key: 'interests', label: 'Interessen', w: 'minmax(170px, 1.4fr)', ph: 'z. B. Table Talk', show: (v) => v ? `<span class="tag-stack">${tagList(v)}</span>` : '' },
       { key: '_ticket', label: 'Ticket gekauft', readonly: true, w: 'minmax(120px, .9fr)', show: (v, it) => { const t = memberTickets(it); return t.qty ? `${badge(`Ja · ${t.qty}`, 'sage')}${t.events.length ? ` <span class="small muted">${esc(t.events.join(', '))}</span>` : ''}` : badge('Nein'); } },
     ];
     app.innerHTML = `
@@ -2781,7 +2776,6 @@ ${blocks}
         <div class="tile"><div class="small muted">Mitglieder</div><div class="big-text">${state.members.length}</div><div class="small muted">im Club & Newsletter</div></div>
         <div class="tile"><div class="small muted">Mit Ticket</div><div class="big-text">${withTicket}</div><div class="small muted">${state.members.length ? Math.round((withTicket / state.members.length) * 100) : 0} % der Community</div></div>
         <div class="tile"><div class="small muted">Ohne Ticket</div><div class="big-text">${state.members.length - withTicket}</div><div class="small muted">potenzielle Gäste</div></div>
-        <div class="tile"><div class="small muted">Ø Alter</div><div class="big-text">${avgAge || '–'}</div><div class="small muted">${ages.length} mit Altersangabe</div></div>
       </div>
       <div class="toolbar">
         <input type="search" id="memberSearch" placeholder="Suchen…" value="${esc(ui.memberSearch || '')}">
@@ -2853,7 +2847,7 @@ ${blocks}
       const parts = String(s.name || '').trim().split(/\s+/).filter(Boolean);
       const since = /^\d{4}-\d{2}-\d{2}/.test(s.date || '') ? s.date.slice(0, 10) : today();
       state.members.push({
-        id: uid(), first: parts.shift() || '', last: parts.join(' '), job: '', age: '', insta: '', email, since, newsletter: true,
+        id: uid(), first: parts.join(' '), last: '', job: '', age: '', insta: '', email, since, newsletter: true,
         source: 'landingpage', interests: String(s.interests || ''), field: String(s.field || ''), suggestion: String(s.suggestion || ''),
         notes: `Über ${s.source === 'coming-soon' ? 'die Coming-Soon-Seite' : 'die Landingpage'} angemeldet${s.field ? ` · Bereich: ${s.field}` : ''}${s.interests ? ` · Interessen: ${s.interests}` : ''}${s.suggestion ? ` · Vorschlag: ${s.suggestion}` : ''}`,
       });
