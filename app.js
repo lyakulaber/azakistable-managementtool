@@ -173,18 +173,14 @@ function seedMembers(st) {
       st.members.forEach((m) => { if (!m.job && /Beispiel-Person/.test(m.notes || '') && JOBS[m.first]) m.job = JOBS[m.first]; });
       st.seeds.jobs1 = true;
     }
+    // Einmalig: Beispiel-Personen und Test-Anmeldungen (@example.com) entfernen, nur echte Mitglieder bleiben
+    if (!st.seeds.cleanFakeMembers1) {
+      st.members = st.members.filter((m) => !/Beispiel-Person/.test(m.notes || "") && !/@example\.com$/i.test(String(m.email || "").trim()));
+      st.seeds.cleanFakeMembers1 = true;
+    }
     if (st.seeds.members1) return st;
   st.seeds.members1 = true;
-  if (st.members.length) return st;
-  [
-    ['Lena', 'Beispiel', 29, '@lena.beispiel'], ['Mira', 'Muster', 34, '@mira.muster'], ['Sofia', 'Probe', 27, '@sofia.probe'],
-    ['Jonas', 'Beispiel', 31, '@jonas.beispiel'], ['Aylin', 'Muster', 25, '@aylin.muster'], ['Clara', 'Test', 38, ''],
-    ['Nora', 'Probe', 30, '@nora.probe'], ['Elif', 'Beispiel', 28, '@elif.beispiel'],
-  ].forEach(([first, last, age, insta]) => st.members.push({
-    id: uid(), first, last, job: JOBS[first] || '', age: String(age), insta, email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
-    since: today(), newsletter: true, notes: 'Beispiel-Person – kannst du löschen.',
-  }));
-  return st;
+  return st; // keine Beispiel-Personen mehr anlegen
 }
 
   // Einmalig: Beispiel-Newsletter (Event-Einladung), damit der Baukasten gefüllt ist
