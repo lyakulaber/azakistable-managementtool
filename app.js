@@ -561,13 +561,13 @@ function seedBielefeld(st) {
     document.body.dataset.page = current;
     (views[current] || renderDashboard)();
   }
-  // Neue Anmeldungen automatisch holen: beim Start, alle 2 Minuten und wenn der Tab wieder sichtbar wird
+  // Neue Anmeldungen automatisch holen: beim Start und danach alle 10 Minuten (auch wenn der Tab nach längerer Pause wieder sichtbar wird)
   let signupTimer = 0;
   function autoSyncSignups() {
-    if (!state || !signupConfigured() || document.hidden || Date.now() - signupTimer < 60000) return;
+    if (!state || !signupConfigured() || document.hidden || Date.now() - signupTimer < 590000) return;
     signupTimer = Date.now(); syncSignups({ silent: true });
   }
-  setInterval(autoSyncSignups, 120000);
+  setInterval(autoSyncSignups, 600000);
   document.addEventListener('visibilitychange', autoSyncSignups);
   window.addEventListener('hashchange', () => {
     // Seitenwechsel: offenes Seitenpanel/Formular schließen
