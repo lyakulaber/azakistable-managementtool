@@ -1503,3 +1503,20 @@ table.rows thead + tbody tr:first-child td { border-top: 4px solid transparent; 
 .rc-cell:has(.tag-stack) { white-space: normal; overflow: visible; }
 .tag-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 2px 0; }
 .tag-stack .gp-tag { white-space: nowrap; }
+
+/* Login */
+body.locked .shell, body.locked #modal, body.locked #lightbox { display: none; }
+.gate { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: #F3F3F1; z-index: 1000; }
+.gate[hidden] { display: none; }
+.gate-card { width: min(380px, 100%); background: #fff; border-radius: 28px; padding: 2.2rem 2rem 1.6rem; display: grid; gap: .85rem; text-align: center; }
+.gate-logo { width: 56px; height: 56px; margin: 0 auto .2rem; border-radius: 16px; }
+.gate-card h1 { margin: 0; font-size: 1.5rem; }
+.gate-sub { margin: -.4rem 0 .6rem; color: #7A7770; font-size: .9rem; }
+.gate-card input[type="password"] { width: 100%; border: 0; background: #F3F3F1; border-radius: 999px; padding: .85rem 1.1rem; font: inherit; font-size: .95rem; outline: none; box-sizing: border-box; }
+.gate-card input[type="password"]:focus { box-shadow: 0 0 0 2px #2B2B2B; }
+.gate-keep { display: flex; align-items: center; justify-content: center; gap: .45rem; font-size: .82rem; color: #5E5B55; cursor: pointer; }
+.gate-keep input { accent-color: #2B2B2B; }
+.gate-btn { border: 0; border-radius: 999px; background: #2B2B2B; color: #fff; font: inherit; font-weight: 500; padding: .85rem 1rem; cursor: pointer; transition: opacity .15s ease; }
+.gate-btn:hover { opacity: .88; }
+.gate-btn:disabled { opacity: .6; cursor: progress; }
+.gate-msg { margin: 0; min-height: 1.1em; font-size: .82rem; color: #B5523B; }
