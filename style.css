@@ -1521,27 +1521,82 @@ body.locked .shell, body.locked #modal, body.locked #lightbox { display: none; }
 .gate-btn:disabled { opacity: .6; cursor: progress; }
 .gate-msg { margin: 0; min-height: 1.1em; font-size: .82rem; color: #B5523B; }
 
-/* Community mobil: Mitglieder als Karten statt breiter Tabelle */
+/* ==================================================================
+   Mobil (≤ 640 px): alle Tabellen werden zu Karten, kein seitliches Scrollen
+   ================================================================== */
 @media (max-width: 640px) {
-  [data-rc-wrap="member"] { overflow: visible; }
-  [data-rc-wrap="member"] .rc-head { display: none; }
-  [data-rc-wrap="member"] .rc-row {
+  /* --- Zeilenkarten (Community, Budget, Gäste) --- */
+  .rc { overflow: visible; }
+  .rc-head { display: none; }
+  .rc-group { min-width: 0; padding-left: .4rem; }
+  .rc-total { min-width: 0; grid-template-columns: 1fr 1fr; gap: .8rem 1rem; }
+  .rc-total > span:first-child { grid-column: 1 / -1; }
+  .rc-total span { text-align: left; }
+  .rc .rc-row {
     min-width: 0; grid-template-columns: minmax(0, 1fr) auto !important; gap: .4rem .6rem;
     padding: .9rem 1rem; align-items: center;
   }
-  [data-rc-wrap="member"] .rc-cell { grid-column: 1 / -1; display: flex; gap: .75rem; justify-content: space-between; align-items: center; white-space: normal; overflow: visible; font-size: .86rem; }
-  [data-rc-wrap="member"] .rc-cell::before { content: attr(data-label); flex: none; color: var(--muted); font-size: .74rem; }
-  [data-rc-wrap="member"] .rc-cell > * { min-width: 0; overflow-wrap: anywhere; text-align: right; }
-  [data-rc-wrap="member"] .rc-cell .tag-row, [data-rc-wrap="member"] .rc-cell .tag-stack { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
-  [data-rc-wrap="member"] .rc-cell .gp-tag { margin-left: 0; }
-  /* Vorname als Titelzeile, Stift daneben */
-  [data-rc-wrap="member"] .rc-row:not(.active) > .rc-cell:nth-child(1) { grid-column: 1; grid-row: 1; display: block; font-weight: 600; font-size: 1rem; }
-  [data-rc-wrap="member"] .rc-row:not(.active) > .rc-cell:nth-child(1)::before { content: none; }
-  [data-rc-wrap="member"] .rc-row:not(.active) > .rc-actions { grid-column: 2; grid-row: 1; }
-  [data-rc-wrap="member"] .rc-row:not(.active) .rc-cell.is-empty:not(:nth-child(1)) { display: none; }
+  .rc-row .rc-cell { grid-column: 1 / -1; display: flex; gap: .75rem; justify-content: flex-end; align-items: center; white-space: normal; overflow: visible; font-size: .86rem; }
+  .rc-row .rc-cell::before { content: attr(data-label); flex: none; margin-right: auto; color: var(--muted); font-size: .74rem; }
+  .rc-row .rc-cell > * { min-width: 0; overflow-wrap: anywhere; text-align: right; }
+  .rc-row .rc-cell .tag-row, .rc-row .rc-cell .tag-stack { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; }
+  .rc-row .rc-cell .gp-tag { margin-left: 0; }
+  .rc-row .rc-check { margin-left: auto; }
+  .rc-row .rc-cell:has(.rc-check)::before { content: none; }
+  /* erste Spalte als Titelzeile, Aktionen daneben */
+  .rc-row:not(.active) > .rc-cell:nth-child(1) { grid-column: 1; grid-row: 1; display: block; font-weight: 600; font-size: 1rem; }
+  .rc-row:not(.active) > .rc-cell:nth-child(1)::before { content: none; }
+  .rc-row:not(.active) > .rc-cell:nth-child(1) > * { text-align: left; }
+  .rc-row:not(.active) > .rc-actions { grid-column: 2; grid-row: 1; }
+  .rc-row:not(.active) > .rc-actions:empty { display: none; }
+  .rc-row:not(.active) > .rc-cell:nth-child(1):has(+ .rc-cell) { grid-column: 1 / -1; }
+  .rc-row.pen-only:not(.active) > .rc-cell:nth-child(1) { grid-column: 1; }
+  .rc-row:not(.active) .rc-cell.is-empty:not(:nth-child(1)) { display: none; }
   /* Bearbeiten: Felder untereinander, Löschen/Speichern unten rechts */
-  [data-rc-wrap="member"] .rc-row.active > .rc-actions { grid-column: 1 / -1; justify-content: flex-end; }
-  [data-rc-wrap="member"] .rc-row.active .rc-cell input { flex: 1; min-width: 0; text-align: right; }
+  .rc-row.active > .rc-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .rc-row.active .rc-cell input, .rc-row.active .rc-cell select { flex: 1; min-width: 0; text-align: right; }
+
+  /* --- Listen (Relationship Management, Newsletter) --- */
+  .rr-wrap { overflow: visible; margin: 0; padding: 0; }
+  .rr-head { display: none; }
+  .rr-list { overflow: visible; }
+  .rr.rr-loc, .rr.rr-par, .rr.rr-nl, body.drawer-open .rr.rr-loc, body.drawer-open .rr.rr-par, body.drawer-open .rr.rr-nl {
+    min-width: 0; grid-template-columns: 56px minmax(0, 1fr) auto; gap: .35rem .8rem; padding: .7rem .8rem .8rem .7rem; align-items: center;
+  }
+  .rr > .rr-img { grid-column: 1; grid-row: 1; }
+  .rr > .rr-name { grid-column: 2; grid-row: 1; }
+  .rr > .rr-edit { grid-column: 3; grid-row: 1; }
+  .rr > div:not(.rr-img):not(.rr-name) {
+    grid-column: 1 / -1; display: flex !important; justify-content: flex-end; gap: .75rem; align-items: center;
+    font-size: .84rem; white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+  }
+  .rr > div:not(.rr-img):not(.rr-name)::before { content: attr(data-label); flex: none; margin-right: auto; color: var(--muted); font-size: .74rem; }
+  .rr > div:not(.rr-img):not(.rr-name) > * { min-width: 0; overflow-wrap: anywhere; text-align: right; }
+  .rr > div:not(.rr-img):not(.rr-name):not(:has(*)) { text-align: right; overflow-wrap: anywhere; }
+  .rr > div.is-empty:not(.rr-img):not(.rr-name) { display: none !important; }
+  .rr > div:nth-child(3) { margin-top: .3rem; }
+
+  /* --- Klassische Tabellen (Invoices, Income) --- */
+  .table-wrap { overflow: visible; }
+  table.rows, table.rows tbody { display: block; width: 100%; }
+  table.rows thead { display: none; }
+  table.rows tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .75rem;
+    background: var(--surface-2); border-radius: 16px; padding: .85rem 1rem; margin-bottom: 8px;
+  }
+  table.rows tbody tr:hover { background: var(--surface-2); }
+  table.rows tbody td, table.rows tbody td:first-child {
+    grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: .75rem;
+    padding: 0; border: 0 !important; text-align: right; font-size: .86rem; background: none;
+  }
+  table.rows tbody td::before { content: attr(data-label); flex: none; margin-right: auto; color: var(--muted); font-size: .74rem; text-align: left; }
+  table.rows tbody td:first-child { grid-column: 1; display: block; text-align: left; font-size: .95rem; }
+  table.rows tbody td:first-child::before { content: none; }
+  table.rows tbody td:last-child:has(button) { grid-column: 2; grid-row: 1; }
+  table.rows tbody td:last-child:has(button)::before { content: none; }
+  table.rows tbody td:last-child:not(:has(*)):empty { display: none; }
+  table.rows tbody td.is-empty { display: none; }
+  table.rows tbody td.num { text-align: right; }
 }
 
 /* Zeilen, die nur über den Stift bearbeitet werden */
