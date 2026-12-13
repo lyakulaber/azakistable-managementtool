@@ -1602,3 +1602,21 @@ body.locked .shell, body.locked #modal, body.locked #lightbox { display: none; }
 /* Zeilen, die nur über den Stift bearbeitet werden */
 .rc-row.pen-only:not(.active) { cursor: default; }
 .rc-row.pen-only:not(.active):hover { transform: none; background: var(--surface); }
+
+/* Bearbeiten-Modus: Mülleimer, Schließen, Speichern erst nach Änderung */
+.rc-actions [hidden] { display: none !important; }
+.rc-actions .rc-trash:hover { background: #B5523B; color: #fff; border-color: #B5523B; }
+.rc-actions .rc-savebtn { animation: pop-in .18s ease-out; }
+@keyframes pop-in { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Sicherheitsabfrage */
+dialog.confirm-dlg { border: 0; padding: 0; background: transparent; max-width: calc(100vw - 32px); }
+dialog.confirm-dlg::backdrop { background: rgba(43, 43, 43, .35); backdrop-filter: blur(2px); }
+.confirm-card { width: min(360px, calc(100vw - 32px)); background: #fff; border-radius: 24px; padding: 1.6rem 1.5rem 1.3rem; display: grid; gap: .55rem; text-align: center; justify-items: center; }
+.confirm-ic { width: 48px; height: 48px; border-radius: 999px; display: grid; place-items: center; background: #F7E7E2; color: #B5523B; margin-bottom: .2rem; }
+.confirm-card h2 { margin: 0; font-size: 1.15rem; }
+.confirm-card p { margin: 0 0 .6rem; color: #6F6C66; font-size: .9rem; line-height: 1.45; }
+.confirm-actions { display: flex; gap: .5rem; width: 100%; }
+.confirm-actions .btn { flex: 1; justify-content: center; }
+.confirm-actions .btn:not(.primary) { background: #F3F3F1; }
+.confirm-actions .btn.danger { background: #B5523B; border-color: #B5523B; color: #fff; }
