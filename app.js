@@ -561,6 +561,14 @@ function seedBielefeld(st) {
     document.body.dataset.page = current;
     (views[current] || renderDashboard)();
   }
+  // Neue Anmeldungen automatisch holen: beim Start, alle 2 Minuten und wenn der Tab wieder sichtbar wird
+  let signupTimer = 0;
+  function autoSyncSignups() {
+    if (!state || !signupConfigured() || document.hidden || Date.now() - signupTimer < 60000) return;
+    signupTimer = Date.now(); syncSignups({ silent: true });
+  }
+  setInterval(autoSyncSignups, 120000);
+  document.addEventListener('visibilitychange', autoSyncSignups);
   window.addEventListener('hashchange', () => {
     // Seitenwechsel: offenes Seitenpanel/Formular schließen
     if (modal.open) modal.close();
@@ -2795,28 +2803,26 @@ ${blocks}
       onDelete: (id) => { state.members = state.members.filter((x) => x.id !== id); },
       rerender: renderCommunity,
     });
-    // einmal pro Sitzung automatisch neue Anmeldungen holen
-    if (signupConfigured() && !ui.signupsSynced) { ui.signupsSynced = true; syncSignups({ silent: true }); }
   }
 
   // --------------------------------------------------------------------
   // Newsletter-Anmeldungen von der Landingpage (Google Sheet via Apps Script)
   // --------------------------------------------------------------------
-  const signupConfigured = () => !!(safeUrl(state.settings.signupUrl) && state.settings.signupToken);
+  // Adresse der Web-App ist fest hinterlegt (nicht geheim); nur der Schlüssel wird einmal pro Gerät gespeichert
+  const SIGNUP_URL = "https://script.google.com/macros/s/AKfycbxUcA5AI0nvr5-CjNxpRReTLQCydkNQG-UkCt7CJcj7xcOnXB8Fr9baJqgjru7pyMUj/exec";
+  const signupUrl = () => safeUrl(state.settings.signupUrl) || SIGNUP_URL;
+  const signupConfigured = () => !!state.settings.signupToken;
 
   function connectSignups(then) {
     openForm({
       title: 'Landingpage verbinden',
       fields: [
-        { name: 'signupUrl', label: 'Web-App-Adresse (Google Apps Script, endet auf /exec)', required: true, full: true, placeholder: 'https://script.google.com/macros/s/…/exec' },
-        { name: 'signupToken', label: 'Geheimer Schlüssel (TOKEN aus den Skripteigenschaften)', required: true, full: true, type: 'password' },
+        { name: 'signupToken', label: 'Geheimer Schlüssel (TOKEN aus den Skripteigenschaften) – nur einmal pro Gerät nötig', required: true, full: true, type: 'password' },
       ],
-      values: { signupUrl: state.settings.signupUrl || '', signupToken: state.settings.signupToken || '' },
+      values: { signupToken: state.settings.signupToken || '' },
       saveLabel: 'Speichern & abrufen',
       onSave: (d) => {
-        const u = safeUrl(d.signupUrl);
-        if (!u || !/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return toast('Bitte die Apps-Script-Adresse (https://script.google.com/…) eingeben');
-        state.settings.signupUrl = u; state.settings.signupToken = String(d.signupToken || '').trim(); save();
+        state.settings.signupUrl = ''; state.settings.signupToken = String(d.signupToken || '').trim(); save();
         (then || syncSignups)();
       },
     });
@@ -2826,7 +2832,7 @@ ${blocks}
     if (!signupConfigured()) { if (!silent) connectSignups(); return; }
     let data;
     try {
-      const url = new URL(state.settings.signupUrl);
+      const url = new URL(signupUrl());
       url.searchParams.set('token', state.settings.signupToken);
       const res = await fetch(url.toString(), { redirect: 'follow' });
       data = await res.json();
@@ -2835,6 +2841,7 @@ ${blocks}
       return;
     }
     if (!data || !data.ok) {
+      if (silent && data && data.error === 'unauthorized' && !ui.signupWarned) { ui.signupWarned = true; toast('Anmeldungen: Schlüssel stimmt nicht – unter Community → Anmeldungen abrufen neu eingeben'); }
       if (!silent) { toast(data && data.error === 'unauthorized' ? 'Schlüssel stimmt nicht – bitte neu verbinden' : 'Antwort der Landingpage nicht lesbar'); if (data && data.error === 'unauthorized') connectSignups(); }
       return;
     }
@@ -3214,5 +3221,5 @@ document.addEventListener('scroll', (ev) => { if (cb.menu && !cb.menu.contains(e
 window.addEventListener('resize', closeCombo);
 window.addEventListener('hashchange', closeCombo);
 
-loadState().then((s) => { state = s; save(); route(); });
+loadState().then((s) => { state = s; save(); route(); autoSyncSignups(); });
 })();
