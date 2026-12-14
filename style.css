@@ -1732,16 +1732,4 @@ body.collapsed .menu a.sub { margin-left: 0; }
 .rp-cbar { background: #5F7F9B; }
 .rp-col:hover .rp-cbar, .rp-col:focus-visible .rp-cbar { background: #5F7F9B; filter: brightness(.85); }
 .rp-heat td:hover, .rp-heat td:focus-visible { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px #8E4A55; }
-.rp-stats .tile:nth-child(1) { background: var(--sky); }
-.rp-stats .tile:nth-child(2) { background: var(--sand); }
-.rp-stats .tile:nth-child(3) { background: var(--rose); }
-.rp-stats .tile:nth-child(4) { background: var(--sage); }
-.rp-stats .tile .small.muted { color: rgba(43,43,43,.62); }
 
-/* KPI-Karten überall farbig (Markenpastelle im festen Wechsel) */
-.kpi:nth-child(4n+1), .stat-row > .tile:nth-child(4n+1) { background: var(--sky); }
-.kpi:nth-child(4n+2), .stat-row > .tile:nth-child(4n+2) { background: var(--sand); }
-.kpi:nth-child(4n+3), .stat-row > .tile:nth-child(4n+3) { background: var(--rose); }
-.kpi:nth-child(4n+4), .stat-row > .tile:nth-child(4n+4) { background: var(--sage); }
-.kpi:hover, .stat-row > a.tile:hover { filter: brightness(.97); }
-.kpi span, .stat-row > .tile .small.muted { color: rgba(43,43,43,.62); }
