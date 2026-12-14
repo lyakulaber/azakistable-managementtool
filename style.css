@@ -1723,3 +1723,17 @@ table.rp-heat tbody th { color: var(--text); font-size: .84rem; }
 .menu a.sub svg { width: 17px; height: 17px; }
 body.collapsed .menu a.sub { margin-left: 0; }
 @media (max-width: 860px) { body.collapsed .menu a.sub { margin-left: 1.15rem; } }
+
+/* Report in Markenfarben statt Schwarz-Weiß */
+.rp-bars.tone-rose .rp-fill { background: #B4697A; }
+.rp-bars.tone-sage .rp-fill { background: #6E8F63; }
+.rp-bars .rp-track { background: #F3F0EA; }
+.rp-bar:hover .rp-fill, .rp-bar:focus-visible .rp-fill { filter: brightness(.88); }
+.rp-cbar { background: #5F7F9B; }
+.rp-col:hover .rp-cbar, .rp-col:focus-visible .rp-cbar { background: #5F7F9B; filter: brightness(.85); }
+.rp-heat td:hover, .rp-heat td:focus-visible { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px #8E4A55; }
+.rp-stats .tile:nth-child(1) { background: var(--sky); }
+.rp-stats .tile:nth-child(2) { background: var(--sand); }
+.rp-stats .tile:nth-child(3) { background: var(--rose); }
+.rp-stats .tile:nth-child(4) { background: var(--sage); }
+.rp-stats .tile .small.muted { color: rgba(43,43,43,.62); }
