@@ -1752,3 +1752,11 @@ body.collapsed .menu a.sub { margin-left: 0; }
 /* großer Versand-&-Status-Button im Newsletter-Editor */
 .nb-status-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .6rem 1.1rem; font-size: .95rem; font-weight: 600; }
 .nb-check-count { font-size: .75rem; font-weight: 600; padding: .1rem .45rem; border-radius: 999px; background: var(--surface-2, #f3f2ef); }
+
+/* Newsletter-Editor: alle Buttons oben rechts gleich groß */
+.page-head .actions.nb-actions { display: grid; flex-direction: initial; width: auto; grid-auto-flow: column; grid-auto-columns: 168px; gap: .5rem; align-items: stretch; }
+.nb-actions > .btn, .nb-actions > .nb-export > summary.btn { box-sizing: border-box; height: 42px; width: 100%; padding: 0 1rem; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.nb-actions > .nb-export { display: flex; }
+@media (max-width: 760px) { .page-head .actions.nb-actions { grid-auto-columns: auto; grid-auto-flow: row; grid-template-columns: 1fr 1fr; width: 100%; } }
+.nb-actions > .nb-export > summary.btn { flex: 1 1 auto; }
+.nb-actions > .nb-export { width: 100%; justify-self: stretch; }
