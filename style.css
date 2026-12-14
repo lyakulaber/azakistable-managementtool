@@ -1733,3 +1733,12 @@ body.collapsed .menu a.sub { margin-left: 0; }
 .rp-col:hover .rp-cbar, .rp-col:focus-visible .rp-cbar { background: #5F7F9B; filter: brightness(.85); }
 .rp-heat td:hover, .rp-heat td:focus-visible { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px #8E4A55; }
 
+
+/* Newsletter-Editor: Export-Dropdown */
+.nb-export { position: relative; }
+.nb-export > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; }
+.nb-export > summary::-webkit-details-marker { display: none; }
+.nb-export-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 210px; padding: 6px; background: var(--surface, #fff); border: 1px solid var(--line, #e5e3de); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.12); display: flex; flex-direction: column; }
+.nb-export-menu button { all: unset; box-sizing: border-box; padding: .55rem .8rem; border-radius: 9px; font-size: .9rem; cursor: pointer; }
+.nb-export-menu button:hover, .nb-export-menu button:focus-visible { background: var(--surface-2, #f3f2ef); }
+.nb-meta .chips { align-items: center; }
