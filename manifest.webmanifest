@@ -1,0 +1,13 @@
+{
+  "name": "Azakï's Table – Management",
+  "short_name": "Azakï's Table",
+  "start_url": "./#/dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F3F1",
+  "theme_color": "#141414",
+  "icons": [
+    { "src": "assets/app-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
