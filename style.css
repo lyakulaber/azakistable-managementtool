@@ -1717,3 +1717,9 @@ table.rp-heat tbody th { color: var(--text); font-size: .84rem; }
 .rp-sub { white-space: normal; }
 @media (max-width: 640px) { .rp-grid .card { padding: 1rem; } .rp-heat td { min-width: 48px; } }
 .tile .big-text.rp-top { font-size: 1.25rem !important; line-height: 1.25; }
+
+/* Unterpunkt im Menü (Report unter Relationship Management) */
+.menu a.sub { margin-left: 1.15rem; font-size: .92em; }
+.menu a.sub svg { width: 17px; height: 17px; }
+body.collapsed .menu a.sub { margin-left: 0; }
+@media (max-width: 860px) { body.collapsed .menu a.sub { margin-left: 1.15rem; } }
