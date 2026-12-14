@@ -1633,3 +1633,12 @@ dialog.confirm-dlg[open] {
 }
 
 .badge.auto { background: #2B2B2B; color: #FFFDF3; }
+
+/* Willkommens-Mail: Status + Übertragen */
+.welcome-box { border-radius: 16px; padding: .85rem 1rem; display: grid; gap: .6rem; background: #F3F2EF; }
+.welcome-box.warn { background: #F7EFE2; }
+.welcome-box.ok { background: #E8EEE4; }
+.welcome-box p { margin: 0; }
+.welcome-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.welcome-actions .btn[disabled] { opacity: .45; cursor: default; }
+.welcome-actions .btn.loading { opacity: .6; }
