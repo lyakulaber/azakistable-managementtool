@@ -1956,3 +1956,9 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .sim-row { background: rgba(255,255,255,.06); border-radius: 14px; padding: .8rem 1rem .5rem; }
 .sim-foot { margin-top: .2rem; }
 @media (max-width: 760px) { .sim-body { grid-template-columns: 1fr; } .sim-sum { font-size: .76rem; } }
+
+/* Overview-Budget: wie die KPIs der Budgetplanung */
+.read-budget .read-kv > div { gap: .2rem; }
+.read-budget .read-kv .kv-dark { background: #111; color: #fff; }
+.read-budget .read-kv .kv-dark .muted { color: rgba(255,255,255,.65); }
+.read-budget .read-kv .kv-dark.neg .big-text { color: #FF8A80; }
