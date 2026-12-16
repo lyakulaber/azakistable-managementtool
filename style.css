@@ -1842,3 +1842,18 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .grp-actions { display: inline-flex; gap: .4rem; margin-left: auto; flex-wrap: wrap; }
 .grp-tag { background: #111 !important; color: #fff !important; }
 .grp-tag { display: inline-block; padding: .2rem .6rem; border-radius: 999px; font-size: .72rem; line-height: 1.3; white-space: nowrap; }
+
+/* Dashboard: Anmeldungen pro Tag & Zeitfenster */
+.rp-cols.rp-days { grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; }
+.rp-days .rp-cval { font-size: .68rem; }
+.rp-days .rp-clab { font-size: .66rem; white-space: nowrap; min-height: 1em; }
+.rp-insights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 0 0 1rem; }
+.rp-insight { background: var(--surface-2); border-radius: 12px; padding: .75rem .9rem; display: grid; gap: .15rem; }
+.rp-insight strong { font-size: 1.05rem; font-weight: 500; }
+.rp-time td { min-width: 52px; }
+.rp-time td.rp-sum { background: none; color: var(--muted); font-size: .78rem; }
+@media (max-width: 640px) {
+  .rp-insights { grid-template-columns: 1fr; }
+  .rp-cols.rp-days { gap: 1px; }
+  .rp-days .rp-cval { display: none; }
+}
