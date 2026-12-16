@@ -1877,3 +1877,14 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 
 /* Filter-Chips ohne Outline (alle Seiten) */
 .pill-select select { border-color: transparent; }
+
+/* Budget: Gäste & Preis direkt in den Cards eintragen */
+.bk-in { display: flex; align-items: baseline; gap: .3rem; margin: 0; }
+.bk-in input { font-size: 1.9rem; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; width: 100%; min-width: 0; background: transparent !important; border: 0 !important; border-bottom: 1px solid transparent !important; border-radius: 0 !important; padding: 0 !important; box-shadow: none !important; min-height: 0 !important; color: inherit; -moz-appearance: textfield; }
+.bk-in input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.bk-in input:hover, .bk-in input:focus { outline: none; border-bottom-color: var(--border) !important; }
+.bk-in span { font-size: 1.4rem; color: var(--muted); }
+.bk-sub { font-size: .76rem; color: var(--muted); }
+.bk-card.over .bk-sub { color: var(--red); }
+
+.bk-in input#bkPrice { width: auto; flex: none; }
