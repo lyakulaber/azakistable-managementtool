@@ -1822,3 +1822,8 @@ body.collapsed .menu a .nav-count { display: none; }
 .mood .mood-cover.on { opacity: 1; background: #111; color: #fff; cursor: default; }
 .mood figure.is-cover { outline: 2px solid #111; outline-offset: 2px; }
 @media (hover: none) { .mood .mood-cover { opacity: 1; } }
+
+/* Today: Community-Tile */
+.community-tile .cm-list { margin-bottom: .6rem; }
+.community-tile .cm-list li { align-items: center; }
+.cm-av { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2, #EFEDE7); display: grid; place-items: center; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--text); }
