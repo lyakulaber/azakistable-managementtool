@@ -1888,3 +1888,11 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .bk-card.over .bk-sub { color: var(--red); }
 
 .bk-in input#bkPrice { width: auto; flex: none; }
+
+/* Budget: Gewinn-Card unten */
+.bk-profit { background: #111; color: #fff; border-radius: 20px; padding: 1.2rem 1.3rem; margin-top: 14px; display: grid; gap: .35rem; }
+.bk-profit .bp-k { font-size: .8rem; color: rgba(255,255,255,.65); }
+.bk-profit .bp-v { font-size: 2.2rem; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
+.bk-profit .bp-calc { font-size: .8rem; color: rgba(255,255,255,.65); }
+.bk-profit .bp-calc strong { color: #fff; font-weight: 500; }
+.bk-profit.neg .bp-v { color: #FF8A80; }
