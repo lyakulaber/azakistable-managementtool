@@ -1896,3 +1896,43 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .bk-profit .bp-calc { font-size: .8rem; color: rgba(255,255,255,.65); }
 .bk-profit .bp-calc strong { color: #fff; font-weight: 500; }
 .bk-profit.neg .bp-v { color: #FF8A80; }
+
+/* Budget: 4 KPIs, Gewinn rechts in Schwarz */
+.bk { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bk-card.dark { background: #111; color: #fff; }
+.bk-card.dark .bk-label, .bk-card.dark .bk-sub { color: rgba(255,255,255,.65); }
+.bk-card.dark.over .bk-value { color: #FF8A80; }
+@media (max-width: 900px) { .bk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Ticketpreis-Rechner */
+.bk-sim { background: #111; color: #fff; border-radius: 20px; padding: 1.3rem 1.4rem 1.2rem; margin-top: 14px; display: grid; gap: 1.1rem; }
+.sim-head { display: grid; gap: .2rem; }
+.sim-title { font-size: 1rem; font-weight: 500; }
+.sim-sub, .sim-k, .sim-calc { font-size: .78rem; color: rgba(255,255,255,.62); }
+.sim-calc strong { color: #fff; font-weight: 500; }
+.sim-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.4rem; align-items: center; }
+.sim-profit { font-size: 2.6rem; font-weight: 500; letter-spacing: -.035em; line-height: 1.05; margin: .15rem 0 .25rem; }
+.bk-sim.neg .sim-profit { color: #FF8A80; }
+.sim-bars { display: grid; gap: .55rem; }
+.sim-bar { display: grid; grid-template-columns: 72px minmax(0, 1fr) 72px; gap: .6rem; align-items: center; font-size: .78rem; color: rgba(255,255,255,.62); }
+.sim-bar b { color: #fff; font-weight: 500; text-align: right; }
+.sim-track { height: 10px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; }
+.sim-track > div { height: 100%; border-radius: 999px; background: #fff; transition: width .15s ease; }
+.sim-bar.cost .sim-track > div { background: rgba(255,255,255,.38); }
+.sim-row { display: grid; grid-template-columns: 1fr auto; gap: .45rem .8rem; margin: 0; position: relative; }
+.sim-row b { font-size: 1rem; font-weight: 500; }
+.sim-row input[type=range] { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; margin: .3rem 0; padding: 0; border: 0; min-height: 0; box-shadow: none;
+  background: linear-gradient(to right, #fff 0, #fff var(--fill, 0%), rgba(255,255,255,.15) var(--fill, 0%), rgba(255,255,255,.15) 100%); cursor: pointer; }
+.sim-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 6px rgba(0,0,0,.4); }
+.sim-row input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0; }
+.sim-row input[type=range]:focus { outline: none; }
+.sim-marks { grid-column: 1 / -1; position: relative; height: 48px; }
+.sim-mark { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; background: rgba(255,255,255,.1); color: rgba(255,255,255,.8); border: 0; border-radius: 999px; padding: .18rem .55rem; font-size: .7rem; cursor: pointer; }
+.sim-mark:hover { background: #fff; color: #111; }
+.sim-mark.rec { top: 25px; }
+.sim-foot { display: flex; justify-content: flex-end; gap: .5rem; }
+.sim-reset, .sim-apply { border: 0; border-radius: 999px; padding: .5rem 1rem; font-size: .82rem; cursor: pointer; }
+.sim-reset { background: rgba(255,255,255,.1); color: #fff; }
+.sim-apply { background: #fff; color: #111; }
+.sim-reset[hidden], .sim-apply[hidden] { display: none; }
+@media (max-width: 700px) { .sim-top { grid-template-columns: 1fr; } }
