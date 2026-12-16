@@ -1784,3 +1784,20 @@ body.collapsed .menu a.sub { margin-left: 0; }
 .tk-note.neg strong { color: #F0A3A3; }
 .tk-def { margin: 0; font-size: .72rem; color: rgba(255,255,255,.5); }
 @media (max-width: 640px) { .tk-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Positionen: Bearbeiten-Stift erscheint beim Hovern (Touch: immer sichtbar) */
+@media (hover: hover) {
+  .rc-row.pen-only:not(.active) .rr-edit { opacity: 0; transition: opacity .15s ease; }
+  .rc-row.pen-only:not(.active):hover .rr-edit, .rc-row.pen-only:not(.active) .rr-edit:focus-visible { opacity: 1; }
+}
+
+/* Zahl hinter Menüpunkten */
+.menu a .nav-count { margin-left: auto; font-size: .72rem; font-weight: 500; line-height: 1; padding: .28rem .5rem; border-radius: 999px; background: rgba(255,255,255,.1); color: rgba(255,255,255,.75); font-variant-numeric: tabular-nums; }
+.menu a.active .nav-count { background: rgba(0,0,0,.08); color: inherit; }
+body.collapsed .menu a .nav-count { display: none; }
+@media (max-width: 860px) { body.collapsed .menu a .nav-count { display: inline; } }
+
+/* Budget & Gäste: Zeilen passen sich der Breite an statt seitlich zu scrollen */
+.rc.rc-fit .rc-head, .rc.rc-fit .rc-row, .rc.rc-fit .rc-group, .rc.rc-fit .rc-total { min-width: 0; }
+@media (min-width: 641px) { .rc.rc-fit .rc-row { gap: .6rem; } }
+@media (min-width: 641px) { .rc.rc-fit .rc-k { display: none; } }
