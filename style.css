@@ -1830,3 +1830,15 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .community-tile .cm-list { margin-bottom: .6rem; }
 .community-tile .cm-list li { align-items: center; }
 .cm-av { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2, #EFEDE7); display: grid; place-items: center; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--text); }
+
+/* Community: Gruppen */
+.grp-row { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin: 0 0 .9rem; }
+.grp-chip { border: 0; border-radius: 999px; padding: .45rem .85rem; font: inherit; font-size: .82rem; background: var(--surface); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; }
+.grp-chip span { font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.grp-chip:hover { background: #E7E6E2; }
+.grp-chip.on { background: #111; color: #fff; }
+.grp-chip.on span { color: rgba(255,255,255,.65); }
+.grp-chip.add { background: transparent; border: 1px dashed #C9C6BF; color: var(--muted); }
+.grp-actions { display: inline-flex; gap: .4rem; margin-left: auto; flex-wrap: wrap; }
+.grp-tag { background: #111 !important; color: #fff !important; }
+.grp-tag { display: inline-block; padding: .2rem .6rem; border-radius: 999px; font-size: .72rem; line-height: 1.3; white-space: nowrap; }
