@@ -1874,3 +1874,6 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .rt-check input:checked + .rt-box { background: #111; border-color: #111; color: #fff; }
 .rt-check input:focus-visible + .rt-box { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px #111; }
 .read-tasks li.read-done .grow { text-decoration: line-through; color: var(--muted); }
+
+/* Filter-Chips ohne Outline (alle Seiten) */
+.pill-select select { border-color: transparent; }
