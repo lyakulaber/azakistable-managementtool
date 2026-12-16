@@ -1760,3 +1760,27 @@ body.collapsed .menu a.sub { margin-left: 0; }
 @media (max-width: 760px) { .page-head .actions.nb-actions { grid-auto-columns: auto; grid-auto-flow: row; grid-template-columns: 1fr 1fr; width: 100%; } }
 .nb-actions > .nb-export > summary.btn { flex: 1 1 auto; }
 .nb-actions > .nb-export { width: 100%; justify-self: stretch; }
+
+/* Ticketpreis-Rechner (Budget-Tab) */
+.bk-ticket { grid-column: 1 / -1; background: #111; color: #fff; border-radius: 20px; padding: 1.2rem 1.3rem; display: grid; gap: .9rem; margin-top: 4px; }
+.tk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.tk-title { font-size: 1rem; font-weight: 500; }
+.tk-sub { font-size: .78rem; color: rgba(255,255,255,.6); }
+.tk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tk-cell { background: rgba(255,255,255,.08); border-radius: 14px; padding: .85rem 1rem; display: grid; gap: .3rem; align-content: start; }
+.tk-k { font-size: .78rem; color: rgba(255,255,255,.65); }
+.tk-v, .tk-in input { font-size: 1.7rem; font-weight: 500; letter-spacing: -.03em; line-height: 1.15; }
+.tk-in { display: flex; align-items: baseline; gap: .3rem; }
+.tk-in span { font-size: 1.3rem; color: rgba(255,255,255,.6); }
+.bk-ticket input { background: transparent !important; color: #fff !important; border: 0 !important; border-bottom: 1px solid rgba(255,255,255,.3) !important; border-radius: 0 !important; padding: 0 !important; box-shadow: none !important; min-height: 0 !important; -moz-appearance: textfield; }
+.bk-ticket input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.bk-ticket input:focus { outline: none; border-bottom-color: #fff !important; }
+.tk-in input { width: 100%; max-width: 5.5ch; }
+.tk-cell small { font-size: .74rem; color: rgba(255,255,255,.55); }
+.tk-m input { width: 3.2ch; font-size: .82rem !important; text-align: center; }
+.tk-apply { justify-self: start; margin-top: .3rem; background: #fff; color: #111; border: 0; border-radius: 999px; padding: .4rem .9rem; font: inherit; font-size: .78rem; cursor: pointer; }
+.tk-apply:hover { background: #E7E6E2; }
+.tk-note { margin: 0; font-size: .85rem; color: rgba(255,255,255,.85); }
+.tk-note.neg strong { color: #F0A3A3; }
+.tk-def { margin: 0; font-size: .72rem; color: rgba(255,255,255,.5); }
+@media (max-width: 640px) { .tk-grid { grid-template-columns: minmax(0, 1fr); } }
