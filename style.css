@@ -1861,3 +1861,6 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 /* Hinweis: Gerät nicht verbunden */
 .sync-banner { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; background: #111; color: #fff; border-radius: 14px; padding: .8rem 1rem; margin: 0 0 1.2rem; font-size: .88rem; line-height: 1.4; }
 .sync-banner .btn { background: #fff; color: #111; white-space: nowrap; }
+
+/* Kleiner Filter-Chip (Projects) */
+.pill-select.sm select { padding: .28rem 1.7rem .28rem .75rem; font-size: .76rem; background-size: 10px; background-position: right .6rem center; }
