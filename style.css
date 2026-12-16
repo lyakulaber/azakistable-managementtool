@@ -1806,3 +1806,19 @@ body.collapsed .menu a .nav-count { display: none; }
 .title-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; min-width: 0; }
 .title-row h1 { margin: 0; }
 .title-row .badge { flex: none; }
+
+/* Übersicht: kompakte Ticketpreis-Zeile in der Budget-Card */
+.tk-strip { background: #111; color: #fff; border-radius: 16px; padding: .9rem 1rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem 1rem; margin: .4rem 0 .9rem; }
+.tk-strip > div { display: grid; gap: .2rem; min-width: 0; }
+.tk-strip .tk-v { font-size: 1.25rem; }
+.tk-strip .tk-note { grid-column: 1 / -1; font-size: .78rem; }
+.tk-strip small { font-size: .7rem; color: rgba(255,255,255,.55); }
+.tk-strip > div { align-content: start; }
+
+/* Moodboard: Titelbild wählen */
+.mood .mood-cover { position: absolute; top: 8px; left: 8px; border: 0; border-radius: 999px; padding: .3rem .7rem; font: inherit; font-size: .72rem; font-weight: 500; background: rgba(255,255,255,.92); color: var(--text); cursor: pointer; opacity: 0; transition: opacity .15s ease; }
+.mood figure:hover .mood-cover, .mood .mood-cover:focus-visible { opacity: 1; }
+.mood .mood-cover:hover { background: #fff; }
+.mood .mood-cover.on { opacity: 1; background: #111; color: #fff; cursor: default; }
+.mood figure.is-cover { outline: 2px solid #111; outline-offset: 2px; }
+@media (hover: none) { .mood .mood-cover { opacity: 1; } }
