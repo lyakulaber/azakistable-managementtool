@@ -1801,3 +1801,8 @@ body.collapsed .menu a .nav-count { display: none; }
 .rc.rc-fit .rc-head, .rc.rc-fit .rc-row, .rc.rc-fit .rc-group, .rc.rc-fit .rc-total { min-width: 0; }
 @media (min-width: 641px) { .rc.rc-fit .rc-row { gap: .6rem; } }
 @media (min-width: 641px) { .rc.rc-fit .rc-k { display: none; } }
+
+/* Projekt-Titel mit kleinem Status-Chip */
+.title-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; min-width: 0; }
+.title-row h1 { margin: 0; }
+.title-row .badge { flex: none; }
