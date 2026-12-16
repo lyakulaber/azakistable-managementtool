@@ -1936,3 +1936,23 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .sim-apply { background: #fff; color: #111; }
 .sim-reset[hidden], .sim-apply[hidden] { display: none; }
 @media (max-width: 700px) { .sim-top { grid-template-columns: 1fr; } }
+
+/* Rechner v2: unter den KPIs, einklappbar */
+.bk-sim { margin: 0 0 14px; padding: 0; gap: 0; overflow: hidden; }
+.sim-toggle { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: .8rem; padding: 1rem 1.4rem; cursor: pointer; color: #fff; }
+.sim-toggle:focus-visible { outline: 2px solid rgba(255,255,255,.5); outline-offset: -4px; border-radius: 20px; }
+.sim-toggle .sim-title { font-size: 1rem; font-weight: 500; }
+.sim-sum { margin-left: auto; font-size: .82rem; color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-sim.neg .sim-sum { color: #FF8A80; }
+.sim-chev { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.1); transition: transform .25s ease; flex: none; }
+.sim-chev svg { stroke: #fff; }
+.bk-sim.open .sim-chev { transform: rotate(180deg); }
+.bk-sim.open .sim-sum { visibility: hidden; }
+.sim-body { display: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.6rem 2rem; padding: .2rem 1.4rem 1.3rem; }
+.bk-sim.open .sim-body { display: grid; }
+.sim-left, .sim-right { display: grid; gap: 1rem; align-content: start; }
+.sim-left .sim-sub { margin: 0; }
+.sim-right { gap: .9rem; }
+.sim-row { background: rgba(255,255,255,.06); border-radius: 14px; padding: .8rem 1rem .5rem; }
+.sim-foot { margin-top: .2rem; }
+@media (max-width: 760px) { .sim-body { grid-template-columns: 1fr; } .sim-sum { font-size: .76rem; } }
