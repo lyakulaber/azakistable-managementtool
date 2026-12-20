@@ -1428,10 +1428,10 @@ dialog.drawer .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Tabelle bei offenem Seitenpanel: weniger Spalten, kein Umbruch */
 @media (min-width: 861px) {
   body.drawer-open .rr, body.drawer-open .rr-head { min-width: 0; }
-  body.drawer-open .rr-loc { grid-template-columns: 56px minmax(0, 1.6fr) minmax(0, .8fr) minmax(0, 1.1fr) 34px; }
-  body.drawer-open .rr-loc > :nth-child(4), body.drawer-open .rr-loc > :nth-child(5), body.drawer-open .rr-loc > :nth-child(7) { display: none; }
-  body.drawer-open .rr-par { grid-template-columns: 56px minmax(0, 1.6fr) minmax(0, .6fr) minmax(0, 1.1fr) 34px; }
-  body.drawer-open .rr-par > :nth-child(5), body.drawer-open .rr-par > :nth-child(6), body.drawer-open .rr-par > :nth-child(7) { display: none; }
+  body.drawer-open .rr-loc { grid-template-columns: 56px minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, .7fr) 34px; }
+  body.drawer-open .rr-loc > :nth-child(5), body.drawer-open .rr-loc > :nth-child(6), body.drawer-open .rr-loc > :nth-child(7), body.drawer-open .rr-loc > :nth-child(8) { display: none; }
+  body.drawer-open .rr-par { grid-template-columns: 56px minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr) 34px; }
+  body.drawer-open .rr-par > :nth-child(4), body.drawer-open .rr-par > :nth-child(6), body.drawer-open .rr-par > :nth-child(7) { display: none; }
   body.drawer-open .rr > div, body.drawer-open .rr-head > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.drawer-open .tabs-row { flex-wrap: nowrap; }
   body.drawer-open .tabs-row .tabs { flex-wrap: nowrap; overflow: hidden; }
@@ -1991,6 +1991,23 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .mail-add:hover { color: var(--text); text-decoration: underline; }
 .detail-list .mail-line { font-size: inherit; }
 .detail-list .mail-line a { color: inherit; }
-.rr-par { grid-template-columns: 56px minmax(220px, 1.7fr) minmax(80px, .6fr) minmax(120px, 1fr) minmax(110px, .9fr) minmax(120px, 1fr) 34px; }
-.rr-loc { grid-template-columns: 56px minmax(220px, 1.7fr) minmax(80px, .6fr) minmax(130px, 1.2fr) minmax(70px, .5fr) minmax(120px, 1fr) minmax(110px, .9fr) 34px; }
-@media (min-width: 641px) { body.drawer-open .rr.rr-par > .rr-edit { display: grid; } }
+.rr-loc, .rr-par { gap: .75rem; }
+.rr-par { grid-template-columns: 56px minmax(150px, 1.3fr) minmax(190px, 1.4fr) minmax(75px, .5fr) minmax(100px, .9fr) minmax(100px, .8fr) minmax(108px, .8fr) 34px; }
+.rr-loc { grid-template-columns: 56px minmax(150px, 1.3fr) minmax(190px, 1.4fr) minmax(70px, .5fr) minmax(110px, 1.1fr) minmax(62px, .4fr) minmax(95px, .9fr) minmax(108px, .8fr) 34px; }
+/* Schmalere Bildschirme: Stadt steht schon in der Adresse */
+@media (min-width: 861px) and (max-width: 1420px) {
+  body:not(.drawer-open) .rr-loc { grid-template-columns: 56px minmax(150px, 1.3fr) minmax(190px, 1.4fr) minmax(110px, 1.1fr) minmax(62px, .4fr) minmax(95px, .9fr) minmax(108px, .8fr) 34px; }
+  body:not(.drawer-open) .rr-loc > :nth-child(4) { display: none; }
+}
+.rel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem .8rem; min-width: 0; }
+.rel-title .card-title { min-width: 0; }
+
+/* Community: Chips immer untereinander, auch mobil */
+@media (max-width: 860px) { .rc-row .rc-cell .tag-stack { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; } }
+/* Mehrere Filter (Community): mobil bekommt die Suche eine eigene Zeile */
+@media (max-width: 640px) {
+  .toolbar:has(.pill-row) { flex-wrap: wrap; }
+  .toolbar:has(.pill-row) input[type=search], .toolbar:has(.pill-row) input[type=search]:focus, .toolbar:has(.pill-row) input[type=search]:not(:placeholder-shown) { flex: 1 1 100%; }
+  .toolbar .pill-row { max-width: calc(100% + 2rem); }
+  .toolbar .pill-row .pill-select { flex: none; }
+}
