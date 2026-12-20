@@ -2011,3 +2011,11 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
   .toolbar .pill-row { max-width: calc(100% + 2rem); }
   .toolbar .pill-row .pill-select { flex: none; }
 }
+
+/* Community: Bereich-Chips nebeneinander, jeder Bereich mit eigener Farbe; alle Karten gleich hoch */
+.rc[data-rc-wrap="member"] .rc-row:not(.active) { min-height: var(--row-h, 54px); }
+.rc-cell:has(.tag-wrap) { white-space: normal; overflow: visible; }
+.tag-wrap { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0; }
+.tag-wrap .gp-tag { margin-left: 0; white-space: nowrap; }
+.gp-tag.fld { background: hsl(var(--h) var(--s) 90%); color: hsl(var(--h) var(--s) 27%); }
+@media (max-width: 860px) { .rc-row .rc-cell .tag-wrap { justify-content: flex-end; } }
