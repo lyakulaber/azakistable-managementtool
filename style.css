@@ -1980,3 +1980,17 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
   .toolbar .pill-select { flex: 0 1 46%; min-width: 0; }
   .toolbar .pill-select select { width: 100%; text-overflow: ellipsis; }
 }
+
+/* Relationship: E-Mail unter dem Namen mit Kopier-Symbol */
+.mail-line { display: flex; align-items: center; gap: .3rem; min-width: 0; max-width: 100%; font-size: .8rem; }
+.mail-line a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); text-decoration: none; }
+.mail-line a:hover { color: var(--text); text-decoration: underline; }
+.mail-copy { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.mail-copy:hover { background: var(--surface-2); color: var(--text); }
+.mail-add { border: 0; background: transparent; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
+.mail-add:hover { color: var(--text); text-decoration: underline; }
+.detail-list .mail-line { font-size: inherit; }
+.detail-list .mail-line a { color: inherit; }
+.rr-par { grid-template-columns: 56px minmax(220px, 1.7fr) minmax(80px, .6fr) minmax(120px, 1fr) minmax(110px, .9fr) minmax(120px, 1fr) 34px; }
+.rr-loc { grid-template-columns: 56px minmax(220px, 1.7fr) minmax(80px, .6fr) minmax(130px, 1.2fr) minmax(70px, .5fr) minmax(120px, 1fr) minmax(110px, .9fr) 34px; }
+@media (min-width: 641px) { body.drawer-open .rr.rr-par > .rr-edit { display: grid; } }
