@@ -2030,3 +2030,10 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .grp-pick input:checked + span::before { content: "✓"; }
 .grp-pick input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
 @media (max-width: 860px) { .grp-pick span { padding: .5rem .85rem; font-size: .82rem; } }
+
+/* Relationship: Kategorie-Chip und Filterzeile */
+.rr-name .chip-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs-right { flex-wrap: wrap; }
+.tabs-right .segmented { flex-wrap: nowrap; }
+.detail-view .chip-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.drawer-open .tabs-row { flex-wrap: wrap; }
