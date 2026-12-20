@@ -2019,3 +2019,14 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .tag-wrap .gp-tag { margin-left: 0; white-space: nowrap; }
 .gp-tag.fld { background: hsl(var(--h) var(--s) 90%); color: hsl(var(--h) var(--s) 27%); }
 @media (max-width: 860px) { .rc-row .rc-cell .tag-wrap { justify-content: flex-end; } }
+
+/* Community bearbeiten: Gruppen per Tipp an- und abwählen */
+.rc-cell .grp-pick { display: inline-flex; flex: none; position: relative; cursor: pointer; }
+.rc-row.active .rc-cell .grp-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.grp-pick span { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .6rem; border-radius: 999px; font-size: .72rem; line-height: 1.3; white-space: nowrap; background: #EFEEEA; color: var(--text); transition: background .15s ease; }
+.grp-pick span::before { content: "+"; }
+.grp-pick:hover span { background: #E2E0DA; }
+.grp-pick input:checked + span { background: #111; color: #fff; }
+.grp-pick input:checked + span::before { content: "✓"; }
+.grp-pick input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (max-width: 860px) { .grp-pick span { padding: .5rem .85rem; font-size: .82rem; } }
