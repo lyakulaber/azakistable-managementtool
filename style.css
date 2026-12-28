@@ -2037,3 +2037,13 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .tabs-right .segmented { flex-wrap: nowrap; }
 .detail-view .chip-row { display: flex; flex-wrap: wrap; gap: 4px; }
 .drawer-open .tabs-row { flex-wrap: wrap; }
+
+/* Projekt-Status als antippbarer Chip */
+.st-chip { display: inline-flex; padding: 0; cursor: pointer; }
+.st-chip select { appearance: none; -webkit-appearance: none; border: 0; box-shadow: none; width: auto; min-height: 0; margin: 0; border-radius: 999px; font: inherit; color: inherit; cursor: pointer; padding: .32rem 1.5rem .32rem .7rem; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right .55rem center / 11px; }
+.st-chip select:focus-visible { outline: 2px solid currentColor; }
+.event-wrap { position: relative; display: grid; min-width: 0; }
+.event-wrap > .st-chip { position: absolute; top: 14px; left: 14px; z-index: 2; font-size: .76rem; }
+.st-chip select { field-sizing: content; }
+.event-wrap > .st-chip { top: 18px; left: 18px; }
+.event-card .card-foot { margin-top: auto; }
