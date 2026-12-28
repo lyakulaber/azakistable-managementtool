@@ -2054,3 +2054,11 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .kcol[data-col="done"] .ev-chip { opacity: .6; }
 .kempty { padding: 1.6rem 1rem; text-align: center; color: var(--muted); font-size: .82rem; }
 @media (max-width: 900px) { .kanban { grid-template-columns: minmax(0, 1fr); } .kcol { min-height: 0; } }
+
+/* Dropdowns nie breiter als ihr aktueller Text */
+.toolbar select, .tile-head select, .tabs-right select, .page-head select, .pill-select select, .toolbar .pill-select select { field-sizing: content; width: auto; min-width: 0; max-width: 100%; }
+.toolbar .pill-select { flex: none; max-width: 100%; }
+@media (max-width: 640px) { .toolbar > .pill-select { flex: 0 1 auto; max-width: 50%; } }
+.st-chip select { padding-right: 1.45rem !important; background-position: right .55rem center !important; background-size: 10px 10px !important; }
+select { field-sizing: content; max-width: 100%; }
+.field select, dialog select, .add-row select { width: auto; min-width: 0; justify-self: start; align-self: flex-start; flex: 0 1 auto; }
