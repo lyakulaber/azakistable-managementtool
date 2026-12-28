@@ -497,23 +497,7 @@ body[data-page="dashboard"] main { padding-bottom: 12px; }
 table.rows tbody tr { cursor: pointer; }
 table.rows tbody tr:hover { background: var(--surface-2); }
 
-/* ---------- Kanban ---------- */
-.kanban { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
-@media (max-width: 900px) { .kanban { grid-template-columns: minmax(0, 1fr); } }
-.kcol { background: rgba(255,255,255,.45); border-radius: 22px; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; min-height: 320px; transition: background .15s; }
-.kcol.over { background: rgba(255,255,255,.85); }
-.kcol-head { display: flex; align-items: center; justify-content: space-between; padding: 0 .25rem; }
-.kcards { display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.kcard { background: var(--surface); border-radius: 16px; padding: .8rem .9rem .6rem; cursor: grab; display: grid; gap: .45rem; }
-.kcard:hover { background: #FCFBF9; }
-.kcard:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.kcard.dragging { opacity: .45; }
-.kcol[data-col="done"] .ktext { text-decoration: line-through; color: var(--muted); }
-.kmeta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .small-pill { font-size: .72rem; padding: .15rem .6rem; max-width: 70%; overflow: hidden; text-overflow: ellipsis; }
-.kmove { display: flex; justify-content: space-between; margin: 0 -.35rem; }
-.kempty { border: 1.5px dashed #D9D6CE; border-radius: 14px; padding: 1.2rem; text-align: center; color: var(--muted); font-size: .85rem; }
-.kadd input { background: var(--surface); }
 
 /* ---------- Filter als Pillen, Suche als Pille ---------- */
 .segmented { background: transparent; padding: 0; gap: 6px; border-radius: 0; }
@@ -944,7 +928,6 @@ select:focus, select:focus-visible { border-color: transparent; outline: none; b
 .icon-list { gap: .5rem; margin: .3rem 0 .5rem; }
 .pillbar { padding: 5px 5px 5px .7rem; }
 .g-body { padding: .85rem .9rem .8rem; }
-.kcard { padding: 1rem 1.1rem .8rem; }
 
 /* ---------- Abstände Suche / Chips / Cards, Outline-Chips ---------- */
 .toolbar { row-gap: 1.1rem; margin-bottom: 1.6rem; }
@@ -1015,7 +998,6 @@ select {
   text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
 }
 td select { padding-right: 2rem !important; background-position: right .7rem center !important; }
-.ktext { font-weight: 600; letter-spacing: -.005em; }
 
 /* ---------- Relationship-Cards: einheitlich, Chip fix, Link-Leiste unten ---------- */
 .rel-card { display: flex; flex-direction: column; gap: .45rem; }
@@ -1256,20 +1238,11 @@ dialog.post-dialog .media-stage { justify-self: center; }
 .event-grid { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
 .card-tasks .grow { flex: 0 0 auto; width: max-content; max-width: 100%; }
 
-/* ---------- Tasks: mehr Farbe ---------- */
 .badge.red { background: #F8E3E1; color: var(--red); }
-.kchips { display: flex; gap: 4px; flex-wrap: wrap; }
-.kchips .badge { font-size: .68rem; }
 .ev-chip {
   display: inline-block; max-width: 70%; padding: .2rem .65rem; border-radius: 999px; font-size: .72rem; font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.kdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .5rem; vertical-align: 1px; }
-.kdot.sand { background: #D9B35E; } .kdot.sky { background: #6E93B5; } .kdot.sage { background: #7FA374; }
-.kcol[data-col="todo"] { background: rgba(243,232,204,.35); }
-.kcol[data-col="doing"] { background: rgba(223,231,238,.45); }
-.kcol[data-col="done"] { background: rgba(225,234,219,.45); }
-.kcol.over { background: rgba(255,255,255,.9); }
 
 /* Tabellen-Kopfzeilen: kleiner, etwas dunkler als der Hintergrund */
 .rc-head, .rr-head {
@@ -2047,3 +2020,37 @@ body.collapsed .menu a .nav-count[hidden] { display: none; }
 .st-chip select { field-sizing: content; }
 .event-wrap > .st-chip { top: 18px; left: 18px; }
 .event-card .card-foot { margin-top: auto; }
+
+/* ---------- Tasks-Board ---------- */
+.kanban { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.kcol { background: rgba(43,43,43,.035); border-radius: 22px; padding: .7rem; display: flex; flex-direction: column; gap: .6rem; min-height: 220px; transition: background .15s; }
+.kcol.over { background: rgba(43,43,43,.08); }
+.kcol-head { display: flex; align-items: center; gap: .55rem; padding: .45rem .55rem .2rem; }
+.kcol-head .tile-title { font-size: .95rem; }
+.kcount { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.kdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: .55rem; vertical-align: 2px; }
+.kdot.sand { background: #D9B35E; } .kdot.sky { background: #6E93B5; } .kdot.sage { background: #7FA374; }
+.kadd input { background: transparent; border: 0; box-shadow: none; border-radius: 14px; padding: .55rem .75rem; font-size: .88rem; }
+.kadd input:hover, .kadd input:focus { background: var(--surface); }
+.kcards { display: flex; flex-direction: column; gap: 6px; }
+.kcard { background: var(--surface); border-radius: 16px; padding: .85rem .9rem .9rem; cursor: grab; display: grid; gap: .6rem; transition: box-shadow .15s, transform .15s; }
+.kcard:hover { box-shadow: 0 4px 16px rgba(43,43,43,.07); }
+.kcard:focus-visible, .kcheck:focus-visible, .kgo:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.kcard.dragging { opacity: .45; }
+.ktop { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.ktop .ev-chip { font-size: .68rem; padding: .16rem .6rem; }
+.kdue { color: var(--muted); font-size: .76rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kdue.overdue { color: var(--red); font-weight: 600; }
+.kmain { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .65rem; align-items: start; }
+.ktext { font-size: .92rem; font-weight: 500; line-height: 1.35; letter-spacing: -.005em; overflow-wrap: anywhere; }
+.kcheck { width: 20px; height: 20px; padding: 0; border: 1.5px solid #CFCBC2; border-radius: 50%; background: transparent; color: transparent; display: grid; place-items: center; cursor: pointer; position: relative; transition: background .15s, border-color .15s, color .15s; }
+.kcheck::after, .kgo::after { content: ''; position: absolute; inset: -10px; }
+.kcheck:hover { border-color: #7FA374; color: #7FA374; }
+.kcheck[aria-pressed="true"] { background: #7FA374; border-color: #7FA374; color: #fff; }
+.kgo { position: relative; border: 0; background: none; padding: 0 .2rem; color: var(--muted); font: inherit; line-height: 1.25; cursor: pointer; }
+.kgo:hover { color: var(--text); }
+@media (hover: hover) { .kgo { opacity: 0; transition: opacity .15s; } .kcard:hover .kgo, .kgo:focus-visible { opacity: 1; } }
+.kcol[data-col="done"] .ktext { text-decoration: line-through; color: var(--muted); }
+.kcol[data-col="done"] .ev-chip { opacity: .6; }
+.kempty { padding: 1.6rem 1rem; text-align: center; color: var(--muted); font-size: .82rem; }
+@media (max-width: 900px) { .kanban { grid-template-columns: minmax(0, 1fr); } .kcol { min-height: 0; } }
